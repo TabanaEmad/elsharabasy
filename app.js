@@ -899,10 +899,10 @@
       if (!s) return finishOffline(code, v, items);
       var proofFile = ($('#proofFile') && $('#proofFile').files) ? $('#proofFile').files[0] : null;
 
-      var proofPath = '';
+      var proofPath = '', proofFailed = false;
       var chain = Promise.resolve('');
       if (proofFile) {
-        chain = uploadProof(s, proofFile, code).then(function (p) { return p; }).catch(function () { return ''; });
+        chain = uploadProof(s, proofFile, code).then(function (p) { if (!p) proofFailed = true; return p; }).catch(function () { proofFailed = true; return ''; });
       }
       chain.then(function (p) {
         proofPath = p || '';
@@ -918,7 +918,7 @@
         var rows = items.map(function (it) { return { order_id: orderId, title: it.title, size: it.size, qty: it.qty, price: it.price, details: it.details || null }; });
         return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(rows) });
       }).then(function () {
-        finish(code, v, items);
+        finish(code, v, items, proofFailed ? t('الإيصال مرفعش. الطلب اتسجل، بس ابعت صورة التحويل على واتساب عشان الورشة تشوفها.') : '');
       }).catch(function () {
         finishOffline(code, v, items);
       });

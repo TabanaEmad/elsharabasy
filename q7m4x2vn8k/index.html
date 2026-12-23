@@ -660,8 +660,21 @@ function paymentsBox(o){
     '</select>'+
     '<input class="inp" id="paynote-'+esc(o.id)+'" placeholder="رقم العملية أو ملاحظة" style="max-width:180px">'+
     '<button class="btn btn--sm btn--p" data-addpay="'+esc(o.id)+'">أضف دفعة</button></div>'+
-    (o.proof_path?'<label class="row" style="gap:6px;font-size:12px;margin-top:6px"><input type="checkbox" id="payproof-'+esc(o.id)+'" checked> اربط إيصال العميل بالدفعة دي</label>':'');
+    (o.proof_path?'<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn--sm" data-viewproof="'+esc(o.proof_path)+'">افتح إيصال العميل</button>'+
+      '<label class="row" style="gap:6px;font-size:12px"><input type="checkbox" id="payproof-'+esc(o.id)+'" checked> اربط الإيصال بالدفعة دي</label></div>':'');
   return h;
+}
+function viewProof(path){
+  var s=sess();
+  if(!s.access_token){setStatus('err','سجّل دخول الأول.');return;}
+  setStatus('busy','بيفتح الإيصال…');
+  var safe=String(path).split('/').map(encodeURIComponent).join('/');
+  fetch(SB_URL+'/storage/v1/object/sign/receipts/'+safe,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:300})})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(j&&j.signedURL){setStatus('ok','الإيصال مفتوح في تاب جديد');window.open(SB_URL+'/storage/v1'+j.signedURL,'_blank','noopener');}
+      else setStatus('err','مش قادر أفتح الإيصال');
+    }).catch(function(){setStatus('err','مش قادر أفتح الإيصال');});
 }
 function addPayment(id){
   var o=st.orders.filter(function(x){return x.id===id;})[0]; if(!o)return;
@@ -938,6 +951,7 @@ document.addEventListener('click',function(e){
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
   if((b=e.target.closest('#accSignOut'))){sessClear();st.ready=false;st.data=null;showGate();setStatus('idle','اتسجل خروج');return;}
   if((b=e.target.closest('[data-of]'))){st.filter=b.getAttribute('data-of');renderOrders();return;}
+  if((b=e.target.closest('[data-viewproof]'))){viewProof(b.getAttribute('data-viewproof'));return;}
   if((b=e.target.closest('[data-addpay]'))){addPayment(b.getAttribute('data-addpay'));return;}
   if((b=e.target.closest('[data-delpay]'))){delPayment(b.getAttribute('data-delpay'));return;}
   if((b=e.target.closest('[data-sendoffer]'))){sendOffer(b.getAttribute('data-sendoffer'));return;}
