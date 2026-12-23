@@ -693,7 +693,7 @@ document.addEventListener('click',function(e){
   if((b=e.target.closest('#sbLogin'))){
     var em=($('#sbEmail')||{}).value.trim(),pw=($('#sbPass')||{}).value;
     $('#sbMsg').innerHTML='<div class="tiny">بيدخل…</div>';
-    sbSignIn(em,pw).then(function(){renderOrders();}).catch(function(err){$('#sbMsg').innerHTML='<div class="bad">'+esc(err.message)+'</div>';});
+    sbSignIn(em,pw).then(function(){loadOrders();}).catch(function(err){$('#sbMsg').innerHTML='<div class="bad">'+esc(err.message)+'</div>';});
     return;
   }
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
