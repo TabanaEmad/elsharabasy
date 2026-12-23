@@ -39,6 +39,29 @@
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+
+  function variantsOf(p) {
+    if (!p) return [];
+    if (p.variants && p.variants.length) {
+      return p.variants.map(function (v, i) {
+        return { i: i, size: v.size || '', price: Number(v.price) || 0, available: v.available !== false, custom: !!v.custom };
+      });
+    }
+    var base = Number(p.price) || 0;
+    return (p.options || []).map(function (o, i) {
+      return { i: i, size: o, price: base, available: true, custom: /خاص|تاني|أخرى/.test(o) };
+    });
+  }
+  function pricedVariants(p) { return variantsOf(p).filter(function (v) { return v.price > 0; }); }
+  function priceLabel(p) {
+    var pv = pricedVariants(p);
+    if (!pv.length) return money(0);
+    var min = Math.min.apply(null, pv.map(function (v) { return v.price; }));
+    var max = Math.max.apply(null, pv.map(function (v) { return v.price; }));
+    if (min === max) return money(min);
+    return 'من ' + money(min);
+  }
+
   function inColl(cid) { return products().filter(function (p) { return p.collection === cid; }); }
   function wa(extra) {
     var b = D.brand;
@@ -194,7 +217,7 @@
       '<button class="fav' + (isFav ? ' on' : '') + '" data-fav="' + esc(p.id) + '" aria-label="المفضلة">' + icon('heart') + '</button>' +
       '<div class="pc__b"><a href="#/p/' + esc(p.id) + '"><b>' + esc(p.title) + '</b></a>' +
       '<span class="pc__meta">' + esc(p.size || '') + '</span>' +
-      '<span class="pc__price">' + money(p.price) + '</span></div></article>';
+      '<span class="pc__price">' + priceLabel(p) + '</span></div></article>';
   }
 
   /* ---------- views ---------- */
@@ -251,9 +274,16 @@
     var p = product(id);
     if (!p) return view404();
     var c = coll(p.collection);
-    var opts = (p.options || []).map(function (o, i) {
-      return '<button class="size' + (i === 0 ? ' on' : '') + '" data-opt="' + esc(o) + '">' + esc(o) + '</button>';
+    var allV = variantsOf(p);
+    var vs = allV.filter(function (v) { return !v.custom; });
+    var customVs = allV.filter(function (v) { return v.custom; });
+    var opts = vs.map(function (v, i) {
+      var first = vs.filter(function (x) { return x.available; })[0] === v;
+      var pl = v.price > 0 ? money(v.price) : 'السعر عند الطلب';
+      return '<button class="size size--v' + (first ? ' on' : '') + (v.available ? '' : ' size--off') + '" data-opt="' + esc(v.size) + '" data-price="' + v.price + '" data-idx="' + v.i + '"' + (v.available ? '' : ' disabled') + '>' +
+        '<b>' + esc(v.size) + '</b><span>' + esc(v.available ? pl : 'خلص') + '</span></button>';
     }).join('');
+    var firstV = vs.filter(function (x) { return x.available; })[0] || vs[0] || { price: 0, custom: false, size: '' };
     var specs = (p.specs || []).map(function (s) { return '<div><dt>' + esc(s.label) + '</dt><dd>' + esc(s.value) + '</dd></div>'; }).join('');
     var imgs = (p.images || []).length ? p.images : ['img/steel-plate-400.webp'];
     var thumbs = imgs.length > 1 ? '<div class="gal__thumbs">' + imgs.map(function (s, i) {
@@ -270,9 +300,16 @@
           (c ? '<div class="kicker">' + esc(c.name) + '</div>' : '') +
           '<h1 class="pdp__title" style="margin-top:6px">' + esc(p.title) + '</h1>' +
           '<div class="pdp__sub">' + esc(p.short || '') + '</div>' +
-          '<div style="margin-top:14px" class="price">' + money(p.price) +
-            (Number(p.price) > 0 ? '' : '<small>بيتحدد بعد مراجعة المقاس والتشطيب</small>') + '</div>' +
-          (opts ? '<div class="fieldset"><div class="fieldset__lbl"><span>' + esc(p.optionLabel || 'المقاس') + '</span><a href="' + wa('عايز أعرف مقاس ' + p.title) + '" target="_blank" rel="noopener">مش لاقي مقاسك؟</a></div><div class="sizes" id="optWrap">' + opts + '</div></div>' : '') +
+          '<div style="margin-top:14px" class="price" id="pdpPrice">' + (firstV.price > 0 ? money(firstV.price) : money(0)) +
+            (firstV.price > 0 ? '<small>' + esc(firstV.size || '') + '</small>' : '<small>' + (firstV.custom ? 'المقاس ده بيتحدد مع الورشة' : 'بيتحدد بعد مراجعة المقاس والتشطيب') + '</small>') + '</div>' +
+          (opts ? '<div class="fieldset"><div class="fieldset__lbl"><span>المقاسات المتاحة</span><a href="' + wa('عايز أعرف مقاس ' + p.title) + '" target="_blank" rel="noopener">مش لاقي مقاسك؟</a></div><div class="sizes" id="optWrap">' + opts + '</div></div>' : '') +
+          '<div class="fieldset custombox"><div class="fieldset__lbl"><span>مقاس على مزاجك</span></div>' +
+            '<p class="hint" style="margin-bottom:8px">مش لاقي مقاسك؟ اكتبه بالسنتيمتر، والورشة تراجعه وتبعتلك السعر قبل التصنيع.</p>' +
+            '<div class="customrow"><input class="inp" id="cw" inputmode="numeric" placeholder="العرض" aria-label="العرض بالسنتيمتر"><span>×</span>' +
+            '<input class="inp" id="ch" inputmode="numeric" placeholder="الطول" aria-label="الطول بالسنتيمتر"><span>سم</span>' +
+            '<button class="btn" id="addCustom" data-id="' + esc(p.id) + '">أضف مقاس خاص</button></div>' +
+            '<div class="tiny muted" id="cwMsg" style="margin-top:6px"></div>' +
+          '</div>' +
           '<div class="fieldset"><div class="fieldset__lbl"><span>الكمية</span></div><div class="qty"><button id="qMinus" aria-label="أقل">−</button><span id="qVal">1</span><button id="qPlus" aria-label="أكتر">+</button></div></div>' +
           '<div class="buybar"><button class="btn btn--primary" id="addBtn" data-id="' + esc(p.id) + '">أضف للسلة</button>' +
             '<a class="btn" href="' + wa('مرحبا، عايز أستفسر عن ' + p.title) + '" target="_blank" rel="noopener" aria-label="واتساب">' + icon('wa') + '</a></div>' +
@@ -290,7 +327,7 @@
         '</div>' +
       '</div>' +
       (related.length ? '<section class="sec"><div class="sec__head"><h2>قطع قريبة</h2></div><div class="grid">' + related.map(card).join('') + '</div></section>' : '') +
-      '<div class="mobilebuy"><div class="price">' + money(p.price) + '</div><button class="btn btn--primary" id="addBtn2" data-id="' + esc(p.id) + '">أضف للسلة</button></div>' +
+      '<div class="mobilebuy"><div class="price" id="mobPrice">' + (firstV.price > 0 ? money(firstV.price) : money(0)) + '</div><button class="btn btn--primary" id="addBtn2" data-id="' + esc(p.id) + '">أضف للسلة</button></div>' +
       '</div>';
   }
 
@@ -462,18 +499,45 @@
 
   function bindProduct(id) {
     var p = product(id); if (!p) return;
-    var qty = 1, size = (p.options || [])[0] || '';
+    var qty = 1;
+    var vs = variantsOf(p);
+    var cur = vs.filter(function (x) { return x.available; })[0] || vs[0] || { size: '', price: 0 };
+    var size = cur.size, curPrice = cur.price;
+    function paintPrice() {
+      var el = $('#pdpPrice'), mob = $('#mobPrice');
+      var html = curPrice > 0 ? money(curPrice) + '<small>' + esc(size) + '</small>'
+        : money(0) + '<small>' + (cur.custom ? 'المقاس ده بيتحدد مع الورشة' : 'بيتحدد بعد مراجعة المقاس والتشطيب') + '</small>';
+      if (el) el.innerHTML = html;
+      if (mob) mob.innerHTML = curPrice > 0 ? money(curPrice) : money(0);
+    }
     $$('#optWrap .size').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (b.disabled) return;
         $$('#optWrap .size').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on'); size = b.getAttribute('data-opt');
+        b.classList.add('on');
+        size = b.getAttribute('data-opt');
+        curPrice = Number(b.getAttribute('data-price')) || 0;
+        cur = vs[Number(b.getAttribute('data-idx'))] || cur;
+        paintPrice();
       });
     });
     function paint() { var v = $('#qVal'); if (v) v.textContent = qty; }
     var mi = $('#qMinus'), pl = $('#qPlus');
     if (mi) mi.addEventListener('click', function () { qty = Math.max(1, qty - 1); paint(); });
     if (pl) pl.addEventListener('click', function () { qty = Math.min(20, qty + 1); paint(); });
-    function add() { addToCart(p, size, qty); }
+    function add() { addToCart(Object.assign({}, p, { price: curPrice }), size, qty); }
+    var ac = $('#addCustom');
+    if (ac) ac.addEventListener('click', function () {
+      var w = (($('#cw') && $('#cw').value) || '').replace(/[^\d]/g, '');
+      var h = (($('#ch') && $('#ch').value) || '').replace(/[^\d]/g, '');
+      var msg = $('#cwMsg');
+      if (!w && !h) {
+        if (msg) msg.innerHTML = '<span style="color:var(--red)">اكتب العرض والطول بالسنتيمتر، أو كلّم الورشة على واتساب.</span>';
+        return;
+      }
+      var label = 'مقاس خاص: ' + (w || '؟') + ' × ' + (h || '؟') + ' سم';
+      addToCart(Object.assign({}, p, { price: 0 }), label, qty);
+    });
     var a1 = $('#addBtn'), a2 = $('#addBtn2');
     if (a1) a1.addEventListener('click', add);
     if (a2) a2.addEventListener('click', add);

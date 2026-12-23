@@ -160,7 +160,27 @@
       ],
       "featured": true,
       "hidden": false,
-      "order": 1
+      "order": 1,
+      "variants": [
+        {
+          "size": "90 × 50",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "110 × 60",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "مقاس خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "corner-table",
@@ -198,7 +218,21 @@
       ],
       "featured": true,
       "hidden": false,
-      "order": 2
+      "order": 2,
+      "variants": [
+        {
+          "size": "120 × 120",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "مقاس خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "door-handle",
@@ -236,7 +270,27 @@
       ],
       "featured": false,
       "hidden": false,
-      "order": 3
+      "order": 3,
+      "variants": [
+        {
+          "size": "30 سم",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "40 سم",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "طول خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "window-handle",
@@ -273,7 +327,21 @@
       ],
       "featured": false,
       "hidden": false,
-      "order": 4
+      "order": 4,
+      "variants": [
+        {
+          "size": "20 سم",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "طول خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "floating-stair",
@@ -311,7 +379,27 @@
       ],
       "featured": true,
       "hidden": false,
-      "order": 5
+      "order": 5,
+      "variants": [
+        {
+          "size": "دور واحد",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "دورين",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "مقاس خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "laundry-rack",
@@ -349,7 +437,27 @@
       ],
       "featured": false,
       "hidden": false,
-      "order": 6
+      "order": 6,
+      "variants": [
+        {
+          "size": "1 متر",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "1.5 متر",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "مقاس خاص",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     },
     {
       "id": "pvd-coating",
@@ -387,7 +495,27 @@
       ],
       "featured": false,
       "hidden": false,
-      "order": 7
+      "order": 7,
+      "variants": [
+        {
+          "size": "تشطيب ذهبي",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "تشطيب أسود",
+          "price": 0,
+          "available": true,
+          "custom": false
+        },
+        {
+          "size": "لون تاني",
+          "price": 0,
+          "available": true,
+          "custom": true
+        }
+      ]
     }
   ],
   "pages": {
