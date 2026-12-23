@@ -33,6 +33,11 @@
     if (isNaN(d.getTime())) return '';
     return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
   }
+  function money0(n) { return num(Number(n) || 0) + ' ' + (D.settings.currency || 'ج.م'); }
+  function methodLabel(m) {
+    var x = { instapay: 'إنستاباي', vodafone: 'فودافون كاش', cash: 'كاش', other: 'تاني' };
+    return x[m] || m || '—';
+  }
   function img(p) { return p ? String(p) : 'img/steel-plate-400.webp'; }
 
   /* ---------- data helpers ---------- */
@@ -492,6 +497,12 @@
             if (o.offer_status === 'pending' && op > 0) msg.textContent = 'الورشة حددت سعر طلبك: ' + money(op) + ' — افتح التفاصيل عشان توافق.';
             else if (o.offer_status === 'accepted' && op > 0) msg.textContent = 'وافقت على السعر: ' + money(op);
             else msg.textContent = st.d;
+            var pt = Number(o.paid_total || 0), tt = Number(o.total || 0);
+            if (op > 0 && (o.offer_status === 'accepted' || o.offer_status === 'pending')) tt = op;
+            if (pt > 0 && tt > 0) {
+              var rem = Math.max(tt - pt, 0);
+              msg.textContent += ' · المدفوع ' + money0(pt) + (rem > 0 ? ' · المتبقي ' + money0(rem) : ' · مدفوع بالكامل');
+            }
           }
         })
         .catch(function () { if (chip) chip.textContent = '—'; });
@@ -934,12 +945,30 @@
     } else if (stt === 'rejected' && op > 0) {
       offer = '<div class="errbox" style="margin-top:12px">مش موافق على السعر (' + money(op) + '). الورشة هتتواصل معاك بسعر تاني.</div>';
     }
+    var pays = o.payments || [], paidTotal = Number(o.paid_total || 0);
+    var tot = Number(o.total || 0);
+    if (Number(o.offer_price || 0) > 0 && (o.offer_status === 'accepted' || o.offer_status === 'pending')) tot = Number(o.offer_price);
+    var left = Math.max(tot - paidTotal, 0), payHtml = '';
+    if (tot > 0) {
+      payHtml = '<div class="card pad" style="margin-top:12px"><div class="between"><b>الحساب</b>' +
+        (left <= 0 ? '<span class="chip chip--done">مدفوع بالكامل</span>' : '<span class="chip chip--prep">متبقي ' + money(left) + '</span>') + '</div>' +
+        '<div class="sumline" style="margin-top:8px"><span>الإجمالي</span><b>' + money0(tot) + '</b></div>' +
+        '<div class="sumline"><span>المدفوع</span><b>' + money0(paidTotal) + '</b></div>' +
+        '<div class="sumline"><span>المتبقي</span><b>' + (left > 0 ? money0(left) : 'مدفوع بالكامل') + '</b></div>' +
+        (pays.length ? '<div style="margin-top:10px">' + pays.map(function (p) {
+          return '<div class="sumline" style="font-size:13px"><span>' + methodLabel(p.method) + ' · ' + esc(dayLabel(p.paid_at)) +
+            (p.note ? ' · ' + esc(p.note) : '') + (p.has_proof ? ' <span class="tiny muted">(الإيصال اللي بعته)</span>' : '') +
+            '</span><b>' + money0(p.amount) + '</b></div>';
+        }).join('') + '</div>' : '') +
+        (o.has_receipt ? '<p class="tiny muted" style="margin-top:8px">الإيصال اللي رفعته مع الطلب محفوظ عند الورشة.</p>' : '') +
+        '</div>';
+    }
     var showTimeline = (o.status !== 'canceled' && o.status !== 'price_pending' && o.status !== 'price_rejected');
     return '<div class="card pad"><div class="between"><div><div class="tiny muted">رقم الطلب</div><div class="code">' + esc(o.code) + '</div></div>' +
       '<span class="chip ' + st.c + '">' + st.t + '</span></div>' +
       '<div style="margin-top:12px">' + items + '</div>' +
       (stt === 'accepted' && op > 0 ? '<div class="sumline" style="margin-top:8px"><span>الإجمالي المتفق عليه</span><b>' + money(op) + '</b></div>' : '') +
-      offer +
+      offer + payHtml +
       (o.status === 'canceled' ? '<div class="errbox" style="margin-top:10px">الطلب ملغي.</div>' : (showTimeline ? '<ul class="timeline" style="margin-top:12px">' + tl + '</ul>' : '')) +
       (o.admin_note ? '<div class="notice" style="margin-top:12px">' + esc(o.admin_note) + '</div>' : '') +
       '</div>';

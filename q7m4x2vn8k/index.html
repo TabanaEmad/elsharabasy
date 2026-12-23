@@ -543,7 +543,7 @@ function sbReady(){return true;}
 
 function loadOrders(){
   setStatus('busy','بيجيب الطلبات…');
-  return sbApi('/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=300').then(function(rows){
+  return sbApi('/rest/v1/orders?select=*,order_items(*),order_payments(*)&order=created_at.desc&limit=300').then(function(rows){
     st.orders=rows||[];
     setStatus('ok','الطلبات محدّثة · '+st.orders.length+' طلب');
     renderOrders();
@@ -611,6 +611,7 @@ function orderRow(o){
       '<div class="row" style="gap:6px"><a class="btn btn--sm" href="tel:'+esc(o.phone||'')+'">اتصال</a>'+
       '<a class="btn btn--sm" href="https://wa.me/2'+esc(String(o.phone||'').replace(/^0/,''))+'" target="_blank" rel="noopener">واتساب</a></div>'+
       '<div><label class="lbl">السعر والموافقة</label>'+offerBox(o)+'</div>'+
+      '<div><label class="lbl">المدفوعات</label>'+paymentsBox(o)+'</div>'+
       '<div><label class="lbl">حالة الطلب</label><div class="row" style="gap:6px">'+
         STATUSES.map(function(x){return '<button class="btn btn--sm '+(o.status===x[0]?'btn--p':'')+'" data-setstatus="'+esc(o.id)+'" data-s="'+x[0]+'">'+x[1]+'</button>';}).join('')+
       '</div></div>'+
@@ -622,6 +623,66 @@ function orderRow(o){
   return h;
 }
 
+function money0(n){return (Number(n)||0).toLocaleString('ar-EG')+' ج.م';}
+function methodLabel(m){var x={instapay:'إنستاباي',vodafone:'فودافون كاش',cash:'كاش',other:'تاني'};return x[m]||m||'—';}
+function orderTotal(o){
+  var t=Number(o.total||0),op=Number(o.offer_price||0);
+  if(op>0&&(o.offer_status==='accepted'||o.offer_status==='pending'))return op;
+  return t>0?t:op;
+}
+function paymentsBox(o){
+  var pays=(o.order_payments||[]).slice().sort(function(a,b){return new Date(a.paid_at)-new Date(b.paid_at);});
+  var paid=pays.reduce(function(s,p){return s+Number(p.amount||0);},0);
+  var tot=orderTotal(o), left=Math.max(tot-paid,0);
+  var h='<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12.5px">'+
+    '<span>الإجمالي: <b>'+money0(tot)+'</b></span>'+
+    '<span>المدفوع: <b>'+money0(paid)+'</b></span>'+
+    '<span>المتبقي: <b>'+(tot>0?(left>0?money0(left):'مدفوع بالكامل'):'—')+'</b></span></div>';
+  h+=pays.length?pays.map(function(p){
+    return '<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--line);padding:5px 0;font-size:12.5px;gap:6px">'+
+      '<span><b>'+money0(p.amount)+'</b> · '+esc(methodLabel(p.method))+' · '+arDate(p.paid_at)+(p.note?' · '+esc(p.note):'')+
+      (p.proof_path?' · <span class="pill">معاها إيصال العميل</span>':'')+'</span>'+
+      '<button class="btn btn--sm" data-delpay="'+esc(p.id)+'">مسح</button></div>';
+  }).join(''):'<div class="tiny">مفيش دفعات متسجلة.</div>';
+  h+='<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">'+
+    '<input class="inp" id="payamt-'+esc(o.id)+'" type="number" inputmode="decimal" placeholder="المبلغ" style="max-width:110px">'+
+    '<select class="inp" id="paym-'+esc(o.id)+'" style="max-width:140px">'+
+      '<option value="instapay">إنستاباي</option><option value="vodafone">فودافون كاش</option><option value="cash">كاش</option><option value="other">تاني</option>'+
+    '</select>'+
+    '<input class="inp" id="paynote-'+esc(o.id)+'" placeholder="رقم العملية أو ملاحظة" style="max-width:180px">'+
+    '<button class="btn btn--sm btn--p" data-addpay="'+esc(o.id)+'">أضف دفعة</button></div>'+
+    (o.proof_path?'<label class="row" style="gap:6px;font-size:12px;margin-top:6px"><input type="checkbox" id="payproof-'+esc(o.id)+'" checked> اربط إيصال العميل بالدفعة دي</label>':'');
+  return h;
+}
+function addPayment(id){
+  var o=st.orders.filter(function(x){return x.id===id;})[0]; if(!o)return;
+  var amt=Number(String((($('#payamt-'+id)||{}).value)||'').replace(/[^0-9.]/g,''));
+  if(!(amt>0)){setStatus('err','اكتب مبلغ أكبر من صفر.');return;}
+  var method=(($('#paym-'+id)||{}).value)||'other';
+  var note=((($('#paynote-'+id)||{}).value)||'').trim();
+  var chk=$('#payproof-'+id);
+  var body={order_id:id,amount:amt,method:method,note:note||null,proof_path:(chk&&chk.checked)?(o.proof_path||null):null};
+  setStatus('busy','بيسجل الدفعة…');
+  sbApi('/rest/v1/order_payments',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)})
+    .then(function(rows){
+      var pay=rows&&rows[0];
+      st.orders=st.orders.map(function(x){if(x.id!==id)return x;var y=Object.assign({},x);y.order_payments=(x.order_payments||[]).concat(pay?[pay]:[]);return y;});
+      st.orderOpen=id;
+      setStatus('ok','الدفعة اتسجلت ✓');
+      renderOrders();
+    }).catch(function(e){setStatus('err',e.message||'الدفعة ماسجلتش');});
+}
+function delPayment(pid){
+  var o=st.orders.filter(function(x){return (x.order_payments||[]).some(function(p){return p.id===pid;});})[0];
+  if(!o)return;
+  if(!window.confirm('متأكد إنك عايز تمسح الدفعة دي؟'))return;
+  setStatus('busy','بيمسح الدفعة…');
+  sbApi('/rest/v1/order_payments?id=eq.'+encodeURIComponent(pid),{method:'DELETE',headers:{'Prefer':'return=minimal'}})
+    .then(function(){
+      st.orders=st.orders.map(function(x){if(x.id!==o.id)return x;var y=Object.assign({},x);y.order_payments=(x.order_payments||[]).filter(function(p){return p.id!==pid;});return y;});
+      st.orderOpen=o.id;setStatus('ok','الدفعة اتمسحت');renderOrders();
+    }).catch(function(e){setStatus('err',e.message||'مش قادرين نمسح الدفعة');});
+}
 function statusLabel(s){var m={new:'جديد',preparing:'بيتجهز',ready:'جاهز',delivered:'اتسلّم',canceled:'ملغي',price_pending:'بانتظار موافقة السعر',price_rejected:'العميل رفض السعر'};return m[s]||s;}
 function waOfferLink(o){
   var phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'');
@@ -868,6 +929,8 @@ document.addEventListener('click',function(e){
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
   if((b=e.target.closest('#accSignOut'))){sessClear();st.ready=false;st.data=null;showGate();setStatus('idle','اتسجل خروج');return;}
   if((b=e.target.closest('[data-of]'))){st.filter=b.getAttribute('data-of');renderOrders();return;}
+  if((b=e.target.closest('[data-addpay]'))){addPayment(b.getAttribute('data-addpay'));return;}
+  if((b=e.target.closest('[data-delpay]'))){delPayment(b.getAttribute('data-delpay'));return;}
   if((b=e.target.closest('[data-sendoffer]'))){sendOffer(b.getAttribute('data-sendoffer'));return;}
   if((b=e.target.closest('#ordersReload'))){loadOrders();return;}
   if((b=e.target.closest('#quickAdd'))){openQuickAdd();return;}
