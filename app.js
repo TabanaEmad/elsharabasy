@@ -914,9 +914,29 @@
   }
 
   /* ---------- start ---------- */
+  function remoteData(local) {
+    var s = local.settings || {};
+    if (!s.supabaseUrl || !s.supabaseAnon) return Promise.resolve(local);
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
+    var url = s.supabaseUrl.replace(/\/$/, '') + '/rest/v1/site_data?id=eq.1&select=data';
+    return fetch(url, {
+      headers: { 'apikey': s.supabaseAnon, 'Authorization': 'Bearer ' + s.supabaseAnon },
+      cache: 'no-store',
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        clearTimeout(timer);
+        var d = rows && rows[0] && rows[0].data;
+        return (d && d.products && d.products.length) ? d : local;
+      })
+      .catch(function () { clearTimeout(timer); return local; });
+  }
+
   function boot() {
     fetch('data.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
+      .then(remoteData)
       .then(function (data) {
         D = data;
         window.SH_DATA = D;

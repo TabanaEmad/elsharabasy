@@ -90,7 +90,6 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
   <div class="top__side">
     <a class="btn btn--sm" id="viewSite" href="../" target="_blank" rel="noopener">الموقع</a>
     <button class="btn btn--sm" id="reloadBtn" title="تحديث البيانات">تحديث</button>
-    <button class="btn btn--sm" id="keyBtn" title="مفتاح النشر">المفتاح</button>
   </div>
 </div>
 <div class="status" id="status" data-s="idle"><span class="status__d"></span><span id="statusText">جاهز</span></div>
@@ -98,17 +97,34 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
 <main>
   <!-- بوابة المفتاح -->
   <section id="gate" hidden>
-    <div class="card">
+    <div class="card" id="loginCard">
       <h3>دخول الإدارة</h3>
-      <p>الصق مفتاح النشر مرة واحدة على الجهاز ده. المفتاح بيتخزن على متصفحك انت بس، ومش بيتبعت لأي حد.</p>
+      <p>سجّل دخول بحساب الإدارة (الإيميل والباسورد). مفيش أي مفتاح تاني.</p>
       <div>
-        <label class="lbl" for="keyInput" style="font-size:14px">مفتاح النشر</label>
-        <input class="inp" id="keyInput" type="password" autocomplete="off" placeholder="الصق المفتاح هنا" style="min-height:50px;font-size:16px">
-        <div class="hint" style="margin-top:6px">ده نفس المفتاح الطويل اللي استخدمته في إدارة المنيو (حروف وأرقام إنجليزي). بيتحط مرة واحدة بس على كل جهاز.</div>
-        <div class="hint" style="margin-top:4px">لو المفتاح مش معاك، كلّم الورشة.</div>
+        <label class="lbl" for="loginEmail">الإيميل</label>
+        <input class="inp" id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com" style="direction:ltr;text-align:start">
       </div>
-      <button class="btn btn--p" id="keySave">دخول</button>
+      <div>
+        <label class="lbl" for="loginPass">الباسورد</label>
+        <input class="inp" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button class="btn btn--p" id="loginBtn">دخول</button>
+      <button class="btn btn--sm" id="forgotBtn">نسيت كلمة السر</button>
       <div id="gateMsg"></div>
+    </div>
+    <div class="card" id="setpw" hidden>
+      <h3>كلمة سر جديدة</h3>
+      <p>اكتب كلمة السر اللي تحبها، وبعدها تدخل بيها على طول.</p>
+      <div>
+        <label class="lbl" for="newPass">كلمة السر الجديدة</label>
+        <input class="inp" id="newPass" type="password" autocomplete="new-password" placeholder="••••••••">
+      </div>
+      <div>
+        <label class="lbl" for="newPass2">تأكيد كلمة السر</label>
+        <input class="inp" id="newPass2" type="password" autocomplete="new-password" placeholder="••••••••">
+      </div>
+      <button class="btn btn--p" id="setpwBtn">احفظ كلمة السر</button>
+      <div id="setpwMsg"></div>
     </div>
   </section>
 
@@ -140,8 +156,10 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
-var K_CFG='sh.adm.cfg', K_KEY='sh.adm.key', K_SB='sh.adm.sb';
-var DEFAULT_CFG={owner:'TabanaEmad',repo:'elsharabasy',branch:'main',path:'data.json',imgDir:'img'};
+var K_SB='sh.adm.sb';
+var SB_URL='https://dlsvxkcqdqdjtgjwvzzr.supabase.co';
+var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsc3Z4a2NxZHFkanRnand2enpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzMzOTIsImV4cCI6MjExMzYwOTM5Mn0.mlZBpfXj22GnWeBkb1w-DO_uq88mJ9GwjpwqIocNyuQ';
+var IMG_BUCKET='site-img';
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var STATUSES=[['new','جديد'],['preparing','بيتجهز'],['ready','جاهز'],['delivered','اتسلّم'],['canceled','ملغي']];
 
@@ -153,9 +171,7 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function slug(s){return String(s||'item').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32)||'item';}
 function money(n){return (Number(n)||0)>0?Number(n).toLocaleString('ar-EG')+' ج.م':'السعر عند الطلب';}
 
-var cfg=Object.assign({},DEFAULT_CFG,ls(K_CFG,{}));
-var key=ls(K_KEY,'');
-var sbCfg=ls(K_SB,{});
+
 var st={data:null,sha:null,base:'',tab:'products',busy:false,ready:false,editing:null,sbToken:null,sbUser:null,orders:[],filter:'all',orderOpen:null};
 
 /* ---------- حالة ---------- */
@@ -175,50 +191,87 @@ function bar(){
 }
 
 /* ---------- التخزين والنشر ---------- */
-function headers(){return {'Authorization':'Bearer '+key,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
-function apiErr(r){
-  var m;
-  if(r.status===401)m='المفتاح مرفوض. اتأكد إنك لصقته كامل وإنه لسه صالح.';
-  else if(r.status===403)m='المفتاح مش مسموح له يعدّل الموقع. جرّب مفتاح تاني.';
-  else if(r.status===404)m='مش لاقي ملف البيانات. اضغط «تحديث» وجرّب تاني.';
-  else if(r.status===409||r.status===422)m='في تعديل تاني حصل في نفس اللحظة. اضغط «تحديث» وكرر الحفظ.';
-  else if(r.status>=500)m='السيرفر مش مستجيب دلوقتي. جرّب بعد شوية.';
-  else m='مشكلة في الحفظ، جرّب تاني.';
-  var e=new Error(m);e.status=r.status;return e;
+function sbBase(){return {'apikey':SB_KEY,'Content-Type':'application/json'};}
+function sess(){return ls(K_SB,{});}
+function sessStore(o){lset(K_SB,o);}
+function sessClear(){try{localStorage.removeItem(K_SB);}catch(e){}}
+function sbSignIn(email,pass){
+  return fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbBase(),body:JSON.stringify({email:email,password:pass})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||'الإيميل أو الباسورد مش مظبوط');return j;});})
+    .then(function(j){
+      var o={access_token:j.access_token,refresh_token:j.refresh_token,email:(j.user&&j.user.email)||email,exp:Date.now()+(j.expires_in||3600)*1000};
+      sessStore(o);return o;
+    });
 }
-function b64enc(str){var b=new TextEncoder().encode(str),s='',i;for(i=0;i<b.length;i+=0x8000){s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));}return btoa(s);}
-function b64dec(b64){var bin=atob(String(b64).replace(/\s/g,'')),u=new Uint8Array(bin.length),i;for(i=0;i<bin.length;i++){u[i]=bin.charCodeAt(i);}return new TextDecoder().decode(u);}
+function sbRefresh(){
+  var s=sess();
+  if(!s.refresh_token)return Promise.reject(new Error('محتاج تسجيل دخول'));
+  return fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:sbBase(),body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error('الجلسة انتهت');return j;});})
+    .then(function(j){var o={access_token:j.access_token,refresh_token:j.refresh_token||s.refresh_token,email:s.email,exp:Date.now()+(j.expires_in||3600)*1000};sessStore(o);return o;});
+}
+function hashParams(){
+  var h=(location.hash||'').replace(/^#/,''),o={};
+  h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)o[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1));});
+  return o;
+}
+function pickRecovery(){
+  var p=hashParams();
+  if(!p.access_token||p.type!=='recovery')return false;
+  sessStore({access_token:p.access_token,refresh_token:p.refresh_token||'',email:p.email||'',exp:Date.now()+3600*1000});
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  return true;
+}
+function showSetpw(){
+  $('#gate').hidden=false;$('#app').hidden=true;
+  if($('#loginCard'))$('#loginCard').hidden=true;
+  if($('#setpw'))$('#setpw').hidden=false;
+  bar();
+}
+function doSetpw(){
+  var p1=($('#newPass')||{}).value||'',p2=($('#newPass2')||{}).value||'',msg=$('#setpwMsg');
+  if(p1.length<8){msg.innerHTML='<div class="bad">كلمة السر لازم 8 حروف أو أرقام على الأقل.</div>';return;}
+  if(p1!==p2){msg.innerHTML='<div class="bad">الكلمتين مش زي بعض.</div>';return;}
+  msg.innerHTML='<div class="tiny">بيحفظ…</div>';
+  fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:Object.assign({'Authorization':'Bearer '+sess().access_token},sbBase()),body:JSON.stringify({password:p1})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.msg||j.error_description||'مش قادرين نحفظ كلمة السر');return j;});})
+    .then(function(){msg.innerHTML='<div class="ok">اتحفظت ✓ بتفتح الإدارة…</div>';setTimeout(function(){location.reload();},900);})
+    .catch(function(e){msg.innerHTML='<div class="bad">'+esc(e.message)+'</div>';});
+}
 
-function ghGet(){
-  var u='https://api.github.com/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+cfg.path+'?ref='+encodeURIComponent(cfg.branch)+'&t='+Date.now();
-  return fetch(u,{headers:headers(),cache:'no-store'}).then(function(r){
-    if(r.status===404)return {missing:true};
-    if(!r.ok)throw apiErr(r);
-    return r.json().then(function(j){return {text:b64dec(j.content||''),sha:j.sha};});
-  });
-}
-function ghPut(path,b64,message,sha){
-  var u='https://api.github.com/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+path;
-  var body={message:message,content:b64,branch:cfg.branch};
-  if(sha)body.sha=sha;
-  return fetch(u,{method:'PUT',headers:headers(),body:JSON.stringify(body)}).then(function(r){
-    if(!r.ok)throw apiErr(r);
+function sbApi(path,opts,retry){
+  var s=sess();
+  if(!s.access_token)return Promise.reject(new Error('محتاج تسجيل دخول'));
+  var o=Object.assign({},opts||{});
+  o.headers=Object.assign({},sbBase(),{'Authorization':'Bearer '+s.access_token},(opts&&opts.headers)||{});
+  return fetch(SB_URL+path,o).then(function(r){
+    if(r.status===401&&!retry)return sbRefresh().then(function(){return sbApi(path,opts,true);});
+    if(!r.ok)return r.text().then(function(){
+      var m='مشكلة في الحفظ، جرّب تاني.';
+      if(r.status===403)m='الحساب ده مش مسموح له يعدّل الموقع.';
+      if(r.status===401)m='الجلسة انتهت. سجّل دخول تاني.';
+      var e=new Error(m);e.status=r.status;throw e;
+    });
+    if(r.status===204)return null;
     return r.json();
   });
 }
 
+function showGate(){ $('#gate').hidden=false; $('#app').hidden=true; bar(); }
+function hideGate(){ $('#gate').hidden=true; $('#app').hidden=false; }
+
 function load(){
-  if(!key){$('#gate').hidden=false;$('#app').hidden=true;bar();return Promise.resolve();}
+  if(!sess().access_token){ showGate(); return Promise.resolve(); }
   setStatus('busy','بيحمّل البيانات…');
-  return ghGet().then(function(res){
-    if(res.missing)throw new Error('مش لاقي ملف البيانات في الموقع.');
-    var d=JSON.parse(res.text);
-    st.data=d;st.sha=res.sha;st.base=serialize();st.ready=true;
-    $('#gate').hidden=true;$('#app').hidden=false;
-    setStatus('ok','البيانات محدّثة · '+(d.updated||''));
+  return sbApi('/rest/v1/site_data?id=eq.1&select=data').then(function(rows){
+    var row=rows&&rows[0];
+    if(!row||!row.data)throw new Error('مفيش بيانات محفوظة على السيرفر');
+    st.data=row.data;st.base=serialize();st.ready=true;
+    hideGate();
+    setStatus('ok','البيانات محدّثة · '+(st.data.updated||''));
     renderTab();bar();
   }).catch(function(e){
-    if(e.status===401){$('#gate').hidden=false;$('#app').hidden=true;var gm=$('#gateMsg');if(gm)gm.innerHTML='<div class="bad">'+esc(e.message||'المفتاح مرفوض')+'</div>';}
+    if(e.status===401){sessClear();showGate();}
     setStatus('err',e.message||'مشكلة في التحميل');bar();
   });
 }
@@ -228,31 +281,31 @@ function save(){
   st.busy=true;bar();setStatus('busy','بيحفظ…');
   st.data.updated=arDate(Date.now()).split(' · ')[0];
   var text=serialize();
-  ghPut(cfg.path,b64enc(text),'تحديث بيانات الموقع — '+st.data.updated,st.sha).then(function(j){
-    st.sha=j.content.sha;st.base=text;st.busy=false;
-    setStatus('busy','اتحفظ — بيظهر على الموقع خلال دقيقة تقريبًا…');
-    bar();
-    return waitLive(text);
-  }).catch(function(e){
-    st.busy=false;bar();setStatus('err',e.message||'الحفظ ماحصلش');
-  });
+  var label=st.data.updated;
+  sbApi('/rest/v1/site_data?id=eq.1',{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({data:st.data,updated_at:new Date().toISOString()})})
+    .then(function(){
+      st.base=text;st.busy=false;
+      setStatus('busy','اتحفظ — بيتأكد إنه ظهر على الموقع…');bar();
+      return waitLive(label);
+    }).catch(function(e){
+      st.busy=false;bar();setStatus('err',e.message||'الحفظ ماحصلش');
+    });
 }
 
-function waitLive(text){
-  var want=JSON.parse(text);
+function waitLive(label){
   var tries=0;
   function tick(){
     tries++;
-    return fetch('../data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(live){
-      if(JSON.stringify(live)===JSON.stringify(want)){
-        setStatus('ok','التغيير ظاهر على الموقع ✓');
-        return true;
-      }
-      throw new Error('لسه');
-    }).catch(function(){
-      if(tries>=14){setStatus('ok','اتحفظ. التغيير بيظهر خلال دقيقة كمان.');return false;}
-      return sleep(9000).then(tick);
-    });
+    return fetch(SB_URL+'/rest/v1/site_data?id=eq.1&select=data',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(rows){
+        var d=rows&&rows[0]&&rows[0].data;
+        if(d&&d.updated===label){setStatus('ok','التغيير ظاهر على الموقع ✓');return true;}
+        throw new Error('لسه');
+      }).catch(function(){
+        if(tries>=8){setStatus('ok','اتحفظ. لو التغيير مش ظاهر، حدّث صفحة الموقع بعد شوية.');return false;}
+        return sleep(3500).then(tick);
+      });
   }
   return tick();
 }
@@ -280,10 +333,12 @@ function shrink(file,max,quality){
 function uploadImg(file,nameHint){
   setStatus('busy','بيرفع الصورة…');
   return shrink(file,1400,0.82).then(function(dataUrl){
-    var b64=dataUrl.split(',')[1];
+    var b64=dataUrl.split(',')[1], bin=atob(b64), arr=new Uint8Array(bin.length), i;
+    for(i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    var blob=new Blob([arr],{type:'image/jpeg'});
     var name=slug(nameHint||'img')+'-'+Date.now().toString(36)+'.jpg';
-    var path=cfg.imgDir+'/'+name;
-    return ghPut(path,b64,'صورة: '+name,null).then(function(){return path;});
+    return sbApi('/storage/v1/object/'+IMG_BUCKET+'/'+name,{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true'},body:blob})
+      .then(function(){return SB_URL+'/storage/v1/object/public/'+IMG_BUCKET+'/'+name;});
   }).then(function(p){setStatus('ok','الصورة اترفعت ✓');return p;})
     .catch(function(e){setStatus('err',e.message||'الصورة مارفعتش');throw e;});
 }
@@ -463,6 +518,16 @@ function renderSettings(){
     '<div><label class="lbl">المفتاح العام (anon)</label><textarea class="inp code" data-path="settings.supabaseAnon" style="min-height:70px">'+esc(s.supabaseAnon||'')+'</textarea></div>'+
     '<div><label class="lbl">ملاحظة صفحة متابعة الطلب</label><input class="inp" data-path="settings.trackNote" value="'+esc(s.trackNote||'')+'"></div>'+
     '</div>'+
+    '<div class="card"><h3>الحساب</h3><p>داخل بحساب: <b>'+(sess().email||'-')+'</b>. التعديلات بتتحفظ على طول وبتظهر للزوار.</p>'+
+    '<div class="row"><button class="btn btn--sm btn--d" id="accSignOut">تسجيل خروج</button></div></div>'+
+    '<div class="card"><h3>الطلبات</h3><p>الطلبات بتتسجل وبتتابع بنفس الحساب ده من تاب «الطلبات».</p></div>'+
+    '';
+  $('#tab-settings').innerHTML='<div class="card"><h3>ربط الطلبات</h3>'+
+    '<p>المفاتيح دي بتخلي الموقع يبعت الطلبات ولوحة الإدارة تقراها. مفتاح الخدمة السري مابيتحطش هنا أبدًا.</p>'+
+    '<div><label class="lbl">عنوان المشروع (URL)</label><input class="inp code" data-path="settings.supabaseUrl" value="'+esc(s.supabaseUrl||'')+'" placeholder="https://xxxx.supabase.co"></div>'+
+    '<div><label class="lbl">المفتاح العام (anon)</label><textarea class="inp code" data-path="settings.supabaseAnon" style="min-height:70px">'+esc(s.supabaseAnon||'')+'</textarea></div>'+
+    '<div><label class="lbl">ملاحظة صفحة متابعة الطلب</label><input class="inp" data-path="settings.trackNote" value="'+esc(s.trackNote||'')+'"></div>'+
+    '</div>'+
     '<div class="card"><h3>مفتاح النشر</h3><p>المفتاح اللي بتستخدمه محفوظ على المتصفح ده بس. تقدر تغيّره من هنا في أي وقت.</p>'+
     '<div><label class="lbl">مفتاح النشر</label><input class="inp" id="keyInline" type="password" autocomplete="off" placeholder="الصق مفتاح جديد هنا"></div>'+
     '<div class="row"><button class="btn btn--sm btn--p" id="keyInlineSave">حفظ المفتاح</button>'+
@@ -472,41 +537,10 @@ function renderSettings(){
 }
 
 /* ---------- الطلبات (قاعدة البيانات) ---------- */
-function sbUrl(){return ((st.data.settings||{}).supabaseUrl||'').replace(/\/$/,'');}
-function sbKey(){return (st.data.settings||{}).supabaseAnon||'';}
-function sbReady(){return !!(sbUrl()&&sbKey());}
-function sess(){return ls(K_SB,{});}
-function sessStore(o){lset(K_SB,o);}
-function sessClear(){try{localStorage.removeItem(K_SB);}catch(e){}}
-function sbBase(){return {'apikey':sbKey(),'Content-Type':'application/json'};}
+function sbUrl(){return SB_URL;}
+function sbKey(){return SB_KEY;}
+function sbReady(){return true;}
 
-function sbSignIn(email,pass){
-  return fetch(sbUrl()+'/auth/v1/token?grant_type=password',{method:'POST',headers:sbBase(),body:JSON.stringify({email:email,password:pass})})
-    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||'الدخول ماحصلش');return j;});})
-    .then(function(j){
-      var o={access_token:j.access_token,refresh_token:j.refresh_token,email:(j.user&&j.user.email)||email,exp:Date.now()+(j.expires_in||3600)*1000};
-      sessStore(o);return o;
-    });
-}
-function sbRefresh(){
-  var s=sess();
-  if(!s.refresh_token)return Promise.reject(new Error('محتاج تسجيل دخول'));
-  return fetch(sbUrl()+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:sbBase(),body:JSON.stringify({refresh_token:s.refresh_token})})
-    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error('الجلسة انتهت');return j;});})
-    .then(function(j){var o={access_token:j.access_token,refresh_token:j.refresh_token||s.refresh_token,email:s.email,exp:Date.now()+(j.expires_in||3600)*1000};sessStore(o);return o;});
-}
-function sbApi(path,opts,retry){
-  var s=sess();
-  if(!s.access_token)return Promise.reject(new Error('محتاج تسجيل دخول'));
-  var o=Object.assign({},opts||{});
-  o.headers=Object.assign({},sbBase(),{'Authorization':'Bearer '+s.access_token},(opts&&opts.headers)||{});
-  return fetch(sbUrl()+path,o).then(function(r){
-    if(r.status===401&&!retry)return sbRefresh().then(function(){return sbApi(path,opts,true);});
-    if(!r.ok)return r.text().then(function(t){throw new Error('مشكلة في السيرفر ('+r.status+')');});
-    if(r.status===204)return null;
-    return r.json();
-  });
-}
 function loadOrders(){
   setStatus('busy','بيجيب الطلبات…');
   return sbApi('/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=300').then(function(rows){
@@ -741,19 +775,21 @@ document.addEventListener('click',function(e){
   if((b=e.target.closest('#saveBtn'))){save();return;}
   if((b=e.target.closest('#discardBtn'))){if(confirm('ترجع لكل التعديلات اللي مش متحفظة؟')){st.data=JSON.parse(st.base);st.editing=null;renderTab();bar();setStatus('ok','رجعت لآخر نسخة محفوظة');}return;}
   if((b=e.target.closest('#reloadBtn'))){if(dirty()&&!confirm('فيه تعديلات مش متحفظة هتضيع. تكمل؟'))return;load();return;}
-  if((b=e.target.closest('#keySave'))){
-    var v=($('#keyInput')||{}).value.trim();
-    if(v.length<20){$('#gateMsg').innerHTML='<div class="bad">المفتاح قصير أو مش مظبوط. الصقه كامل.</div>';return;}
-    key=v;lset(K_KEY,key);load();return;
+  if((b=e.target.closest('#loginBtn'))){
+    var le=($('#loginEmail')||{}).value.trim(), lp=($('#loginPass')||{}).value;
+    $('#gateMsg').innerHTML='<div class="tiny">بيدخل…</div>';
+    sbSignIn(le,lp).then(function(){load();}).catch(function(err){$('#gateMsg').innerHTML='<div class="bad">'+esc(err.message)+'</div>';});
+    return;
   }
-  if((b=e.target.closest('#keyBtn'))){$('#gate').hidden=false;$('#app').hidden=true;$('#keyInput').value='';$('#gateMsg').innerHTML='<div class="warn">الصق مفتاح النشر واضغط «دخول».</div>';$('#keyInput').focus();return;}
-  if((b=e.target.closest('#keyInlineSave'))){
-    var nk=($('#keyInline')||{}).value.trim();
-    if(nk.length<20){setStatus('err','المفتاح قصير أو مش مظبوط');return;}
-    key=nk;lset(K_KEY,key);load();return;
+  if((b=e.target.closest('#setpwBtn'))){doSetpw();return;}
+  if((b=e.target.closest('#forgotBtn'))){
+    var fe=($('#loginEmail')||{}).value.trim();
+    if(!fe){$('#gateMsg').innerHTML='<div class="bad">اكتب الإيميل الأول.</div>';return;}
+    fetch(SB_URL+'/auth/v1/recover',{method:'POST',headers:sbBase(),body:JSON.stringify({email:fe})})
+      .then(function(r){$('#gateMsg').innerHTML=r.ok?'<div class="ok">بعتنالك لينك على الإيميل تغيّر منه كلمة السر.</div>':'<div class="bad">مش قادرين نبعت اللينك دلوقتي.</div>';})
+      .catch(function(){$('#gateMsg').innerHTML='<div class="bad">مش قادرين نبعت اللينك دلوقتي.</div>';});
+    return;
   }
-  if((b=e.target.closest('#changeKey'))){$('#gate').hidden=false;$('#app').hidden=true;$('#keyInput').value='';$('#gateMsg').innerHTML='';return;}
-  if((b=e.target.closest('#forgetKey'))){if(confirm('تمسح المفتاح من الجهاز ده؟')){try{localStorage.removeItem(K_KEY);}catch(err){}key='';location.reload();}return;}
   if((b=e.target.closest('#sbLogin'))){
     var em=($('#sbEmail')||{}).value.trim(),pw=($('#sbPass')||{}).value;
     $('#sbMsg').innerHTML='<div class="tiny">بيدخل…</div>';
@@ -769,6 +805,7 @@ document.addEventListener('click',function(e){
     return;
   }
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
+  if((b=e.target.closest('#accSignOut'))){sessClear();st.ready=false;st.data=null;showGate();setStatus('idle','اتسجل خروج');return;}
   if((b=e.target.closest('[data-of]'))){st.filter=b.getAttribute('data-of');renderOrders();return;}
   if((b=e.target.closest('#ordersReload'))){loadOrders();return;}
   if((b=e.target.closest('#quickAdd'))){openQuickAdd();return;}
@@ -829,15 +866,16 @@ document.addEventListener('input',function(e){
 });
 
 document.addEventListener('keydown',function(e){
-  if(e.key==='Enter'&&e.target.id==='keyInput'){$('#keySave').click();}
+  if(e.key==='Enter'&&e.target.id==='loginPass'){$('#loginBtn').click();}
   if(e.key==='Enter'&&e.target.id==='sbPass'){$('#sbLogin').click();}
+  if(e.key==='Enter'&&e.target.id==='newPass2'){$('#setpwBtn').click();}
 });
 
 /* ---------- بدء ---------- */
 $('#viewSite').href='../';
-if(key){$('#gate').hidden=true;load();}
-else{$('#gate').hidden=false;bar();}
-
+if(pickRecovery()){showSetpw();}
+else if(sess().access_token){load();}
+else{showGate();}
 })();
 </script>
 </body>
