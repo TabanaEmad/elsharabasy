@@ -433,7 +433,7 @@
           '<ul class="assure">' +
             '<li>' + tick() + '<span>' + esc(D.brand.madeNote) + '</span></li>' +
             '<li>' + tick() + '<span>' + esc(D.brand.deliveryNote) + '</span></li>' +
-            '<li>' + tick() + '<span>الدفع ' + esc((D.brand.payments || []).join(' أو ')) + ' بعد تأكيد الورشة.</span></li>' +
+            '<li>' + tick() + '<span>' + (LANG === 'en' ? 'Payment: ' + esc((D.brand.payments || []).join(' or ')) + ' once the workshop confirms.' : 'الدفع ' + esc((D.brand.payments || []).join(' أو ')) + ' بعد تأكيد الورشة.') + '</span></li>' +
           '</ul>' +
           '<div class="acc">' +
             '<details open><summary>الخامات والتشطيب</summary><div class="acc__b"><dl class="specs" style="margin:0">' + specs + '</dl></div></details>' +
