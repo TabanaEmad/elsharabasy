@@ -232,7 +232,7 @@
       return '<a href="#/c/' + esc(c.id) + '"' + on + '>' + esc(c.name) + '</a>';
     }).join('');
     return '' +
-      '<div class="strip">' + esc(D.brand.announce || '') + ' <a href="#/about">الورشة</a></div>' +
+      '<div class="strip">' + esc(D.brand.announce || '') + ' <span class="strip__dot">·</span> <a href="#/about">' + esc(t('الورشة')) + '</a></div>' +
       '<header class="hdr"><div class="hdr__in">' +
         '<a class="logo" href="#/"><b>' + esc(D.brand.name) + '</b><span>' + esc(D.brand.sub) + '</span></a>' +
         '<nav class="hdr__nav">' + nav + '</nav>' +

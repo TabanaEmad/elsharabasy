@@ -341,3 +341,4 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 :root[data-theme=dark] .size--v{background:#242019}
 :root[data-theme=dark] .acc__b{color:var(--ink2)}
 :root[data-theme=dark] .pc__b b{color:var(--ink)}
+.strip__dot{opacity:.6;margin:0 2px}
