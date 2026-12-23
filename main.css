@@ -287,3 +287,51 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 
 .bigcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:29px;font-weight:800;letter-spacing:3px;direction:ltr;background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:14px;padding:9px 18px;display:inline-block;margin-top:6px}
 .myorder .chip{margin-top:2px}
+
+/* ---------- اللغة: سويتش + اتجاه ---------- */
+.langbtn{font-size:12.5px;font-weight:800;letter-spacing:.3px;width:auto;min-width:38px;padding:0 8px}
+
+/* ---------- الوضع الليلي ---------- */
+:root[data-theme=dark]{
+  --paper:#131210; --white:#1c1a15; --ink:#f4f0e7; --ink2:#b8b0a1; --ink3:#8d8577;
+  --line:#332e26; --line2:#272319;
+  --steel:#8f9a9d; --steel-deep:#0d0c0a; --steel-soft:#23262a;
+  --gold:#d9a74f; --gold-soft:#3a2f18; --gold-line:#4e4021;
+  --green:#69c48f; --red:#e2826f; --amber:#e2ab4c;
+  --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px -22px rgba(0,0,0,.95);
+}
+:root[data-theme=dark] .hdr{background:rgba(19,18,16,.92)}
+:root[data-theme=dark] .btn--primary{background:var(--ink);border-color:var(--ink);color:#14130f}
+:root[data-theme=dark] .btn--gold{color:#14130f}
+:root[data-theme=dark] .badge{background:var(--ink);color:#14130f}
+:root[data-theme=dark] .size.on{background:var(--ink);border-color:var(--ink);color:#14130f}
+:root[data-theme=dark] .size.on span{color:#cfc7b6}
+:root[data-theme=dark] .payopt.on{background:#2a2620}
+:root[data-theme=dark] .payopt--off{background:#241f19}
+:root[data-theme=dark] .toast{background:#2c2822;color:var(--ink)}
+:root[data-theme=dark] .notice{background:var(--gold-soft);border-color:var(--gold-line);color:#f0d9a4}
+:root[data-theme=dark] .okbox{background:#152a1e;border-color:#2c4a37;color:#a8e0bf}
+:root[data-theme=dark] .errbox{background:#2b1a16;border-color:#553027;color:#f0a294}
+:root[data-theme=dark] .warn{background:#2e2415;border-color:#5a4420;color:#f0cd8a}
+:root[data-theme=dark] .chip--new{background:#1b2531;color:#9ec6ea}
+:root[data-theme=dark] .chip--prep{background:#2e2415;color:#eccb8c}
+:root[data-theme=dark] .chip--ready{background:#152a1e;color:#8fd7ae}
+:root[data-theme=dark] .chip--done{background:#262421;color:#d3ccbf}
+:root[data-theme=dark] .chip--cancel{background:#2c1a17;color:#f0a294}
+:root[data-theme=dark] .hero__note,
+:root[data-theme=dark] .payinfo{background:#20242a;border-color:#2c323a;color:var(--ink2)}
+:root[data-theme=dark] .hero__media,
+:root[data-theme=dark] .coll img,
+:root[data-theme=dark] .pc__img,
+:root[data-theme=dark] .gal__main,
+:root[data-theme=dark] .line__img{background:#26231d}
+:root[data-theme=dark] .strip{background:#0d0c0a;color:#e7e2d7}
+:root[data-theme=dark] .foot{background:#0d0c0a;color:#d9d3c6}
+:root[data-theme=dark] .foot a{color:#d9d3c6}
+:root[data-theme=dark] .foot h4{color:#fff}
+:root[data-theme=dark] .foot ul{color:#a9a294}
+:root[data-theme=dark] .foot__bot{color:#8f887b}
+:root[data-theme=dark] .fab{background:#1f8f4e}
+:root[data-theme=dark] .acc{background:var(--white)}
+:root[data-theme=dark] .specs dt,
+:root[data-theme=dark] .steps li{color:var(--ink2)}

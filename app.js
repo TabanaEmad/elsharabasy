@@ -11,7 +11,93 @@
   var MY_KEY = 'sh.myorders.v1';
 
   var D = null;
+  var RAW = null;
   var root = $('#root');
+
+  /* ---------- اللغة والمظهر ---------- */
+  var LANG = readLS('sh.lang', 'ar') === 'en' ? 'en' : 'ar';
+  var THEME_KEY = 'sh.theme';
+  var EN = (window.SH_I18N && window.SH_I18N.en) || {};
+  var RULES = (window.SH_I18N && window.SH_I18N.rules) || [];
+
+  function t(s) {
+    if (LANG !== 'en' || s == null) return s;
+    var k = String(s), flat = k.replace(/\s+/g, ' ').trim();
+    if (EN[k]) return EN[k];
+    if (EN[flat]) return EN[flat];
+    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(flat)) return flat.replace(RULES[i][0], RULES[i][1]);
+    return s;
+  }
+  function trDom(el) {
+    if (LANG !== 'en' || !el) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = w.nextNode())) nodes.push(n);
+    nodes.forEach(function (node) {
+      var v = node.nodeValue;
+      if (!v || !/[\u0600-\u06FF]/.test(v)) return;
+      var trimmed = v.trim();
+      if (!trimmed) return;
+      var en = t(trimmed);
+      if (en && en !== trimmed) node.nodeValue = v.replace(trimmed, en);
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[placeholder],[aria-label],[title],[alt]'), function (node) {
+      ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (a) {
+        var v = node.getAttribute(a);
+        if (!v || !/[\u0600-\u06FF]/.test(v)) return;
+        var en = t(v.trim());
+        if (en && en !== v) node.setAttribute(a, en);
+      });
+    });
+  }
+  function deepLocalize(o) {
+    if (!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(function (k) {
+      if (/_en$/.test(k)) return;
+      var v = o[k], e = o[k + '_en'];
+      if (typeof v === 'string') {
+        if (typeof e === 'string' && e.trim()) o[k] = e;
+      } else if (Array.isArray(v) && Array.isArray(e) && e.length === v.length) {
+        o[k] = e;
+      } else if (v && typeof v === 'object') deepLocalize(v);
+    });
+  }
+  function dataForLang() {
+    if (!RAW) return D;
+    var copy = JSON.parse(JSON.stringify(RAW));
+    if (LANG === 'en') deepLocalize(copy);
+    return copy;
+  }
+  function applyLang() {
+    var h = document.documentElement;
+    h.setAttribute('lang', LANG === 'en' ? 'en' : 'ar');
+    h.setAttribute('dir', LANG === 'en' ? 'ltr' : 'rtl');
+  }
+  function themeValue() {
+    var saved = '';
+    try { saved = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+    if (saved === 'dark' || saved === 'light') return saved;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  function applyTheme() {
+    var v = themeValue();
+    document.documentElement.setAttribute('data-theme', v);
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', v === 'dark' ? '#14130f' : '#3d4749');
+    return v;
+  }
+  function toggleTheme() {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    applyTheme();
+  }
+  function setLang(l) {
+    LANG = l === 'en' ? 'en' : 'ar';
+    writeLS('sh.lang', LANG);
+    applyLang();
+    if (RAW) { D = dataForLang(); window.SH_DATA = D; }
+    render();
+  }
   var cart = readLS(CART_KEY, []);
   var favs = readLS(FAV_KEY, []);
   var customer = readLS(CUSTOMER_KEY, {});
@@ -25,18 +111,19 @@
   function readLS(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function num(n) { return (Number(n) || 0).toLocaleString('ar-EG'); }
-  function money(n) { return Number(n) > 0 ? num(n) + ' ' + (D.settings.currency || 'ج.م') : 'السعر عند الطلب'; }
+  function num(n) { return (Number(n) || 0).toLocaleString(LANG === 'en' ? 'en-US' : 'ar-EG'); }
+  function curLabel() { return LANG === 'en' ? 'EGP' : ((D && D.settings && D.settings.currency) || 'ج.م'); }
+  function money(n) { return Number(n) > 0 ? num(n) + ' ' + curLabel() : t('السعر عند الطلب'); }
   function dayLabel(v) {
     if (!v) return '';
     var d = new Date(v);
     if (isNaN(d.getTime())) return '';
     return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
   }
-  function money0(n) { return num(Number(n) || 0) + ' ' + (D.settings.currency || 'ج.م'); }
+  function money0(n) { return num(Number(n) || 0) + ' ' + curLabel(); }
   function methodLabel(m) {
     var x = { instapay: 'إنستاباي', vodafone: 'فودافون كاش', cash: 'كاش', other: 'تاني' };
-    return x[m] || m || '—';
+    return t(x[m] || m || '—');
   }
   function img(p) { return p ? String(p) : 'img/steel-plate-400.webp'; }
 
@@ -77,7 +164,7 @@
     var min = Math.min.apply(null, pv.map(function (v) { return v.price; }));
     var max = Math.max.apply(null, pv.map(function (v) { return v.price; }));
     if (min === max) return money(min);
-    return 'من ' + money(min);
+    return t('من') + ' ' + money(min);
   }
 
   function inColl(cid) { return products().filter(function (p) { return p.collection === cid; }); }
@@ -115,7 +202,7 @@
   var toastT = null;
   function toast(msg, linkText, href) {
     var el = $('#toast');
-    el.innerHTML = '<span>' + esc(msg) + '</span>' + (linkText ? '<a href="' + esc(href || '#') + '">' + esc(linkText) + '</a>' : '');
+    el.innerHTML = '<span>' + esc(t(msg)) + '</span>' + (linkText ? '<a href="' + esc(href || '#') + '">' + esc(t(linkText)) + '</a>' : '');
     el.classList.add('on');
     clearTimeout(toastT);
     toastT = setTimeout(function () { el.classList.remove('on'); }, 4200);
@@ -150,6 +237,8 @@
         '<a class="logo" href="#/"><b>' + esc(D.brand.name) + '</b><span>' + esc(D.brand.sub) + '</span></a>' +
         '<nav class="hdr__nav">' + nav + '</nav>' +
         '<div class="hdr__side">' +
+          '<button class="iconbtn langbtn" id="langBtn" aria-label="اللغة">' + (LANG === 'en' ? 'ع' : 'EN') + '</button>' +
+          '<button class="iconbtn" id="themeBtn" aria-label="الوضع الليلي">' + icon(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon') + '</button>' +
           '<button class="iconbtn" id="searchBtn" aria-label="بحث">' + icon('search') + '</button>' +
           '<a class="iconbtn" href="#/favorites" aria-label="المفضلة">' + icon('heart') + '</a>' +
           '<button class="iconbtn" id="cartBtn" aria-label="السلة">' + icon('bag') + '<span class="dot" id="cartDot" hidden>0</span></button>' +
@@ -163,7 +252,7 @@
     return '' +
       '<footer class="foot"><div class="wrap"><div class="foot__grid">' +
         '<div><h4>' + esc(D.brand.name) + ' · ' + esc(D.brand.sub) + '</h4>' +
-          '<ul><li>' + esc(D.brand.tagline || '') + '</li><li><a href="' + tel() + '">تليفون: ' + esc(D.brand.phone) + '</a></li>' + addrs + '</ul></div>' +
+          '<ul><li>' + esc(D.brand.tagline || '') + '</li><li><a href="' + tel() + '"><span>' + esc(t('تليفون')) + ':</span> ' + esc(D.brand.phone) + '</a></li>' + addrs + '</ul></div>' +
         '<div><h4>المتجر</h4><ul>' + links + '</ul></div>' +
         '<div><h4>الورشة</h4><ul>' +
           '<li><a href="#/about">عن الشرشابي</a></li>' +
@@ -172,9 +261,9 @@
           '<li><a href="#/track">متابعة طلب</a></li>' +
           '<li><a href="#/myorders">طلباتي</a></li>' +
         '</ul></div>' +
-      '</div><div class="foot__bot"><span>© ' + esc(D.brand.name) + ' — كل الحقوق محفوظة</span>' +
+      '</div><div class="foot__bot"><span>© ' + esc(D.brand.name) + ' — <span>' + esc(t('كل الحقوق محفوظة')) + '</span></span>' +
         '<span class="row" style="gap:12px"><a href="#/privacy">سياسة الخصوصية</a><a href="#/terms">الشروط</a>' +
-        '<span class="pay">' + (D.brand.payments || []).join(' · ') + '</span></span></div>' +
+        '<span class="pay">' + esc(t('الدفع')) + ' ' + (D.brand.payments || []).join(' · ') + '</span></span></div>' +
       '</div></footer>';
   }
 
@@ -195,7 +284,9 @@
       search: '<path d="M11 4a7 7 0 1 0 4.2 12.6l4.3 4.3 1.4-1.4-4.3-4.3A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/>',
       heart: '<path d="M12 20s-7-4.4-7-9.2A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.8C19 15.6 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.7"/>',
       bag: '<path d="M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
-      wa: '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Zm4.6 12.2c-.2.6-1.2 1.1-1.7 1.1-.5 0-2-.5-3.6-2-1.6-1.6-2.1-3.1-2.1-3.6s.5-1.5 1.1-1.7c.2-.1.5 0 .6.2l.7 1.4c.1.2 0 .4-.1.5l-.4.5c.6 1 1.4 1.8 2.4 2.4l.5-.4c.1-.1.3-.2.5-.1l1.4.7c.2.1.3.4.2.6Z" fill="currentColor"/>'
+      wa: '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Zm4.6 12.2c-.2.6-1.2 1.1-1.7 1.1-.5 0-2-.5-3.6-2-1.6-1.6-2.1-3.1-2.1-3.6s.5-1.5 1.1-1.7c.2-.1.5 0 .6.2l.7 1.4c.1.2 0 .4-.1.5l-.4.5c.6 1 1.4 1.8 2.4 2.4l.5-.4c.1-.1.3-.2.5-.1l1.4.7c.2.1.3.4.2.6Z" fill="currentColor"/>',
+      moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      sun: '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
     }[name] || '';
     return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + p + '</svg>';
   }
@@ -221,6 +312,7 @@
         '<a class="btn btn--ghost btn--block" href="#/cart" data-close style="margin-top:8px">مراجعة السلة</a>';
     }
     paintCartCount();
+    trDom(body); trDom(foot);
   }
 
   function openDrawer() { $('#scrim').classList.add('on'); $('#drawer').classList.add('on'); }
@@ -491,12 +583,12 @@
         .then(function (o) {
           if (!o || !o.code) { if (chip) chip.textContent = '—'; return; }
           var st = STATUS[o.status] || STATUS.new;
-          if (chip) { chip.className = 'chip ' + st.c; chip.textContent = st.t; }
+          if (chip) { chip.className = 'chip ' + st.c; chip.textContent = t(st.t); }
           if (msg) {
             var op = Number(o.offer_price || 0);
-            if (o.offer_status === 'pending' && op > 0) msg.textContent = 'الورشة حددت سعر طلبك: ' + money(op) + ' — افتح التفاصيل عشان توافق.';
-            else if (o.offer_status === 'accepted' && op > 0) msg.textContent = 'وافقت على السعر: ' + money(op);
-            else msg.textContent = st.d;
+            if (o.offer_status === 'pending' && op > 0) msg.textContent = t('الورشة حددت سعر طلبك:') + ' ' + money(op) + ' — ' + t('افتح التفاصيل عشان توافق.');
+            else if (o.offer_status === 'accepted' && op > 0) msg.textContent = t('وافقت على السعر:') + ' ' + money(op);
+            else msg.textContent = t(st.d);
             var pt = Number(o.paid_total || 0), tt = Number(o.total || 0);
             if (op > 0 && (o.offer_status === 'accepted' || o.offer_status === 'pending')) tt = op;
             if (pt > 0 && tt > 0) {
@@ -546,7 +638,8 @@
       default: inner = view404();
     }
     root.innerHTML = shell(inner);
-    document.title = title(r);
+    trDom(root);
+    document.title = t(title(r));
     renderCart();
     bindGlobal();
     if (r.name === 'product') bindProduct(r.id);
@@ -566,6 +659,8 @@
   }
 
   function bindGlobal() {
+    var lb = $('#langBtn'); if (lb) lb.addEventListener('click', function () { setLang(LANG === 'en' ? 'ar' : 'en'); });
+    var tb = $('#themeBtn'); if (tb) tb.addEventListener('click', function () { toggleTheme(); render(); });
     var cb = $('#cartBtn'); if (cb) cb.addEventListener('click', openDrawer);
     var dx = $('#drawerX'); if (dx) dx.addEventListener('click', closeDrawer);
     var sc = $('#scrim'); if (sc) sc.addEventListener('click', closeDrawer);
@@ -606,7 +701,7 @@
     function paintPrice() {
       var el = $('#pdpPrice'), mob = $('#mobPrice');
       var html = curPrice > 0 ? money(curPrice) + '<small>' + esc(size) + '</small>'
-        : money(0) + '<small>' + (cur.custom ? 'المقاس ده بيتحدد مع الورشة' : 'بيتحدد بعد مراجعة المقاس والتشطيب') + '</small>';
+        : money(0) + '<small>' + t(cur.custom ? 'المقاس ده بيتحدد مع الورشة' : 'بيتحدد بعد مراجعة المقاس والتشطيب') + '</small>';
       if (el) el.innerHTML = html;
       if (mob) mob.innerHTML = curPrice > 0 ? money(curPrice) : money(0);
     }
@@ -919,6 +1014,7 @@
 
   function trackCard(o, last4) {
     var st = STATUS[o.status] || STATUS.new;
+    st = { t: t(st.t), c: st.c, d: t(st.d) };
     var order = ['new', 'preparing', 'ready', 'delivered'];
     var idx = order.indexOf(o.status);
     var items = (o.items || []).map(function (it) {
@@ -931,7 +1027,7 @@
     }).join('');
     var stt = o.offer_status || 'none', op = Number(o.offer_price || 0), offer = '';
     if (stt === 'pending' && op > 0) {
-      offer = '<div class="card pad" style="margin-top:12px;border:1px solid var(--gold-line);background:#fffaf0">' +
+      offer = '<div class="card pad" style="margin-top:12px;border:1px solid var(--gold-line);background:var(--gold-soft)">' +
         '<div class="tiny muted">سعر طلبك بعد المراجعة</div>' +
         '<div style="font-size:28px;font-weight:800;margin:4px 0">' + money(op) + '</div>' +
         '<p class="tiny muted">الورشة حددت السعر ده لطلبك. لازم توافق عليه قبل ما نبدأ التصنيع.</p>' +
@@ -1035,17 +1131,29 @@
   }
 
   function boot() {
+    applyTheme();
+    applyLang();
+    if (window.matchMedia) {
+      try {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+          var saved = '';
+          try { saved = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+          if (!saved) { applyTheme(); if (RAW) render(); }
+        });
+      } catch (e) {}
+    }
     fetch('data.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
       .then(remoteData)
       .then(function (data) {
-        D = data;
+        RAW = data;
+        D = dataForLang();
         window.SH_DATA = D;
         render();
         window.addEventListener('hashchange', render);
       })
       .catch(function () {
-        root.innerHTML = '<div style="max-width:520px;margin:60px auto;padding:22px;border:1px solid #e4dccd;border-radius:16px;background:#fffdf9;text-align:center;font:15px/1.8 Cairo,Tahoma,sans-serif">' +
+        root.innerHTML = '<div style="max-width:520px;margin:60px auto;padding:22px;border:1px solid #e4dccd;border-radius:16px;background:var(--white);text-align:center;font:15px/1.8 Cairo,Tahoma,sans-serif">' +
           'مش قادر أحمّل بيانات الموقع دلوقتي.<br>جرّب تحديث الصفحة، ولو المشكلة كملت كلّمنا.</div>';
       });
   }

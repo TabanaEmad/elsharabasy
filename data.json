@@ -1,631 +1,686 @@
 {
-  "version": 2,
-  "updated": "23 ديسمبر 2026",
-  "brand": {
-    "name": "الشرشابي",
-    "sub": "ستانلس ستيل",
-    "tagline": "ورشة استانلس ستيل للبيت",
-    "phone": "01000748883",
-    "phoneIntl": "+201000748883",
-    "whatsapp": "201000748883",
-    "addresses": [
-      {
-        "label": "القاهرة",
-        "text": "مؤسسة الزكاة، شارع الجامعة المصرية"
-      },
-      {
-        "label": "المنوفية",
-        "text": "شبين الكوم، ميدان شرف، برج الزهراء"
-      }
-    ],
-    "mapQuery": "مؤسسة الزكاة شارع الجامعة المصرية القاهرة",
-    "hours": "",
-    "payments": [
-      "فودافون كاش",
-      "إنستاباي"
-    ],
-    "paymentNote": "رقم التحويل بيتأكد مع الورشة قبل التحويل، والورشة بتراجع إثبات التحويل وتأكد الطلب.",
-    "announce": "التصنيع يبدأ بعد تأكيد الطلب",
-    "deliveryNote": "التوصيل والتركيب بيتحددوا مع الورشة حسب المكان، ويتم الاتفاق عليهم قبل التصنيع.",
-    "madeNote": "كل قطعة بتتعمل بعد الطلب، على مقاس المكان.",
-    "paymentMethods": [
-      {
-        "id": "vodafone",
-        "name": "فودافون كاش",
-        "kind": "manual",
-        "enabled": true,
-        "number": "",
-        "note": ""
-      },
-      {
-        "id": "instapay",
-        "name": "إنستاباي",
-        "kind": "manual",
-        "enabled": true,
-        "number": "",
-        "note": ""
-      },
-      {
-        "id": "card",
-        "name": "بطاقة (فيزا / ماستركارد)",
-        "kind": "card",
-        "enabled": false,
-        "number": "",
-        "note": "لسه مش متاحة"
-      }
-    ],
-    "colors": [
-      "مصقول مطفي",
-      "مرآة (لامع)",
-      "ذهبي (PVD)",
-      "أسود (PVD)"
-    ]
-  },
-  "home": {
-    "heroKicker": "ورشة الشرشابي · استانلس ستيل",
-    "heroTitle": "أحلى استانلس في مصر",
-    "heroText": "ترابيزات انتريه، هاندرلات، سلالم طايرة، ومناشر غسيل. تصنيع استانلس على مقاس المكان، والتشطيب بيتأكد مع الورشة قبل القص.",
-    "heroImage": "img/steel-plate-800.webp",
-    "heroNote": "كل قطعة تتعمل على مقاس المكان، والسعر بيتحدد بعد مراجعة المقاس.",
-    "materialTitle": "الخامة",
-    "materialLead": "سطح واحد، من غير وصلات في النص",
-    "materialText": "السطح بيتقص على مقاس القطعة مرة واحدة، والحرف بيتلحم ويتمصقل لحد ما يختفي الخط. التشطيب مصقول أو طلاء PVD، حسب اختيارك.",
-    "steps": [
-      {
-        "title": "مقاس على مقاس المكان",
-        "text": "تبعت المقاس بالسنتيمتر، والورشة ترسم القطعة وتأكدها معاك قبل القص."
-      },
-      {
-        "title": "تشطيب مصقول أو PVD",
-        "text": "السطح يتعمل مصقول أو يتغطى بطلاء PVD، والقرار بيتاخد قبل التصنيع."
-      },
-      {
-        "title": "تأكيد قبل التصنيع",
-        "text": "مفيش دفع أونلاين. الطلب يتأكد، وبعدها التحويل، والورشة تراجع الإثبات بنفسها."
-      }
-    ]
-  },
-  "collections": [
-    {
-      "id": "tables",
-      "name": "ترابيزات انتريه",
-      "short": "سطح بيتقص على مقاس الأوضة",
-      "text": "ترابيزات انتريه استانلس، السطح بيتقص على مقاس الأوضة والقاعدة بتتظبط معاه.",
-      "image": "img/steel-plate-800.webp",
-      "order": 1
-    },
-    {
-      "id": "handles",
-      "name": "هاندرلات",
-      "short": "أطوال على مقاس الفتحة",
-      "text": "هاندرل استانلس للأبواب والشبابيك، بأطوال ومقاسات على مقاس الفتحة.",
-      "image": "img/steel-band-600.webp",
-      "order": 2
-    },
-    {
-      "id": "stairs",
-      "name": "سلالم طايرة",
-      "short": "درجات من غير قوائم ظاهرة",
-      "text": "السلم الطاير: درجات استانلس من غير قوائم ظاهرة، بيتحسب على ارتفاع الدور.",
-      "image": "img/steel-band-1200.webp",
-      "order": 3
-    },
-    {
-      "id": "laundry",
-      "name": "مناشر غسيل",
-      "short": "فك وتركيب للاماكن الضيقة",
-      "text": "منشر غسيل استانلس فك وتركيب، بيتفك ويتخزن لو المساحة ضيقة.",
-      "image": "img/steel-plate-400.webp",
-      "order": 4
-    },
-    {
-      "id": "pvd",
-      "name": "طلاء PVD",
-      "short": "تشطيب لوني للاستانلس",
-      "text": "تشطيب لوني للاستانلس. النوع واللون بيتأكدوا مع الورشة قبل التصنيع.",
-      "image": "img/steel-band-1200.webp",
-      "order": 5
-    }
+ "version": 2,
+ "updated": "23 ديسمبر 2026",
+ "brand": {
+  "name": "الشرشابي",
+  "sub": "ستانلس ستيل",
+  "tagline": "ورشة استانلس ستيل للبيت",
+  "phone": "01000748883",
+  "phoneIntl": "+201000748883",
+  "whatsapp": "201000748883",
+  "addresses": [
+   {
+    "label": "القاهرة",
+    "text": "مؤسسة الزكاة، شارع الجامعة المصرية",
+    "label_en": "Cairo",
+    "text_en": "El Zakat Foundation, El Gamaa El Masreya St."
+   },
+   {
+    "label": "المنوفية",
+    "text": "شبين الكوم، ميدان شرف، برج الزهراء",
+    "label_en": "Menoufia",
+    "text_en": "Shibin el-Kom, Sharaaf Square, El ZahrAA Tower"
+   }
   ],
-  "products": [
-    {
-      "id": "salon-table",
-      "title": "ترابيزة انتريه استانلس",
-      "collection": "tables",
-      "size": "90 × 50",
-      "price": 2500,
-      "short": "ترابيزة انتريه بسطح استانلس وقاعدة بسيطة.",
-      "desc": "المقاس بيتظبط على الأوضة، والتشطيب (مصقول أو PVD) بيتأكد مع الورشة قبل القص.",
-      "images": [
-        "img/steel-plate-800.webp",
-        "img/steel-plate-400.webp"
-      ],
-      "optionLabel": "المقاس (سنتيمتر)",
-      "options": [
-        "90 × 50",
-        "110 × 60",
-        "مقاس خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "المقاس",
-          "value": "بيتظبط على المكان"
-        }
-      ],
-      "tags": [
-        "انتريه",
-        "مصقول"
-      ],
-      "featured": true,
-      "hidden": false,
-      "order": 1,
-      "variants": [
-        {
-          "size": "90 × 50",
-          "price": 2500,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "110 × 60",
-          "price": 3400,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "مقاس خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "corner-table",
-      "title": "ترابيزة ركنة",
-      "collection": "tables",
-      "size": "120 × 120",
-      "price": 4200,
-      "short": "ترابيزة ركنة على مقاس الركنة.",
-      "desc": "السطح بيتقص على مقاس الركنة والقاعدة بتتظبط معاه، والتشطيب بيتأكد قبل التصنيع.",
-      "images": [
-        "img/steel-plate-800.webp"
-      ],
-      "optionLabel": "المقاس (سنتيمتر)",
-      "options": [
-        "120 × 120",
-        "مقاس خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "المقاس",
-          "value": "بيتظبط على المكان"
-        }
-      ],
-      "tags": [
-        "ركنة",
-        "مصقول"
-      ],
-      "featured": true,
-      "hidden": false,
-      "order": 2,
-      "variants": [
-        {
-          "size": "120 × 120",
-          "price": 4200,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "مقاس خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "door-handle",
-      "title": "هاندرل باب",
-      "collection": "handles",
-      "size": "30 سم",
-      "price": 650,
-      "short": "هاندرل استانلس للباب، بطول على مقاس الفتحة.",
-      "desc": "الطول بيتحدد على مقاس الباب، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
-      "images": [
-        "img/steel-band-600.webp"
-      ],
-      "optionLabel": "الطول",
-      "options": [
-        "30 سم",
-        "40 سم",
-        "طول خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "الطول",
-          "value": "على مقاس الفتحة"
-        }
-      ],
-      "tags": [
-        "هاندرلات"
-      ],
-      "featured": false,
-      "hidden": false,
-      "order": 3,
-      "variants": [
-        {
-          "size": "30 سم",
-          "price": 650,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "40 سم",
-          "price": 850,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "طول خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "window-handle",
-      "title": "هاندرل شباك",
-      "collection": "handles",
-      "size": "20 سم",
-      "price": 450,
-      "short": "هاندرل استانلس للشباك، بطول على مقاس الفتحة.",
-      "desc": "الطول بيتحدد على مقاس الشباك، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
-      "images": [
-        "img/steel-band-600.webp"
-      ],
-      "optionLabel": "الطول",
-      "options": [
-        "20 سم",
-        "طول خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "الطول",
-          "value": "على مقاس الفتحة"
-        }
-      ],
-      "tags": [
-        "هاندرلات"
-      ],
-      "featured": false,
-      "hidden": false,
-      "order": 4,
-      "variants": [
-        {
-          "size": "20 سم",
-          "price": 450,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "طول خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "floating-stair",
-      "title": "السلم الطاير",
-      "collection": "stairs",
-      "size": "دور واحد",
-      "price": 12000,
-      "short": "درجات استانلس من غير قوائم ظاهرة.",
-      "desc": "بيتحسب على ارتفاع الدور، والورشة بتعاين المكان وتأكد المقاس قبل التصنيع.",
-      "images": [
-        "img/steel-band-1200.webp"
-      ],
-      "optionLabel": "عدد الأدوار",
-      "options": [
-        "دور واحد",
-        "دورين",
-        "مقاس خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "الحساب",
-          "value": "على ارتفاع الدور"
-        }
-      ],
-      "tags": [
-        "سلالم"
-      ],
-      "featured": true,
-      "hidden": false,
-      "order": 5,
-      "variants": [
-        {
-          "size": "دور واحد",
-          "price": 12000,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "دورين",
-          "price": 22000,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "مقاس خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "laundry-rack",
-      "title": "منشر غسيل فك وتركيب",
-      "collection": "laundry",
-      "size": "1 متر",
-      "price": 1800,
-      "short": "منشر استانلس بيتفك ويتخزن لو المساحة ضيقة.",
-      "desc": "بيتفك ويتركب بسهولة، والطول بيتحدد على مقاس المكان.",
-      "images": [
-        "img/steel-plate-400.webp"
-      ],
-      "optionLabel": "الطول",
-      "options": [
-        "1 متر",
-        "1.5 متر",
-        "مقاس خاص"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "مصقول مطفي أو مرآة"
-        },
-        {
-          "label": "التركيب",
-          "value": "فك وتركيب"
-        }
-      ],
-      "tags": [
-        "مناشر"
-      ],
-      "featured": false,
-      "hidden": false,
-      "order": 6,
-      "variants": [
-        {
-          "size": "1 متر",
-          "price": 1800,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "1.5 متر",
-          "price": 2500,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "مقاس خاص",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    },
-    {
-      "id": "pvd-coating",
-      "title": "طلاء PVD",
-      "collection": "pvd",
-      "size": "تشطيب ذهبي",
-      "price": 900,
-      "short": "تشطيب لوني للاستانلس.",
-      "desc": "النوع واللون بيتأكدوا مع الورشة قبل التصنيع، والسعر بيتحدد على حسب القطعة واللون.",
-      "images": [
-        "img/steel-band-1200.webp"
-      ],
-      "optionLabel": "اللون",
-      "options": [
-        "تشطيب ذهبي",
-        "تشطيب أسود",
-        "لون تاني"
-      ],
-      "specs": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل"
-        },
-        {
-          "label": "التشطيب",
-          "value": "طلاء PVD"
-        },
-        {
-          "label": "اللون",
-          "value": "بيتأكد مع الورشة"
-        }
-      ],
-      "tags": [
-        "PVD"
-      ],
-      "featured": false,
-      "hidden": false,
-      "order": 7,
-      "variants": [
-        {
-          "size": "تشطيب ذهبي",
-          "price": 900,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "تشطيب أسود",
-          "price": 900,
-          "available": true,
-          "custom": false
-        },
-        {
-          "size": "لون تاني",
-          "price": 0,
-          "available": true,
-          "custom": true
-        }
-      ]
-    }
+  "mapQuery": "مؤسسة الزكاة شارع الجامعة المصرية القاهرة",
+  "hours": "",
+  "payments": [
+   "فودافون كاش",
+   "إنستاباي"
   ],
-  "pages": {
-    "about": {
-      "title": "عن الشرشابي",
-      "lead": "ورشة بتشتغل على المقاس، مش على المخزون",
-      "text": "كل قطعة بتتعمل بعد الطلب: نقص على المقاس، نلحّم، نصقل، وبعدين نركّب. مفيش قطع جاهزة بتتباع من غير ما تتأكد معاك الأول.",
-      "rows": [
-        {
-          "label": "الخامة",
-          "value": "ستانلس ستيل، تشطيب مصقول مطفي أو مرآة."
-        },
-        {
-          "label": "المقاس",
-          "value": "بالمليمتر، بيتأكد معاك قبل القص."
-        },
-        {
-          "label": "التصنيع",
-          "value": "بيبدأ بعد تأكيد الطلب ومراجعة التحويل."
-        },
-        {
-          "label": "التسليم",
-          "value": "بيتحدد مع الورشة حسب المكان."
-        }
-      ]
-    },
-    "faq": [
-      {
-        "q": "بتعملوا مقاسات خاصة؟",
-        "a": "أي مقاس. تبعت المقاس بالسنتيمتر، والورشة ترسم القطعة وتأكدها معاك قبل القص."
-      },
-      {
-        "q": "إزاي أدفع؟",
-        "a": "فودافون كاش أو إنستاباي. تبعت إثبات التحويل، والورشة تراجعه يدويًا وتأكد الطلب."
-      },
-      {
-        "q": "التصنيع بيبدأ إمتى؟",
-        "a": "بعد تأكيد الطلب ومراجعة التحويل. مفيش تصنيع قبل كده."
-      },
-      {
-        "q": "فيه دفع أونلاين بالبطاقة؟",
-        "a": "لسه لأ. الدفع حاليًا فودافون كاش أو إنستاباي بعد تأكيد الورشة."
-      },
-      {
-        "q": "التشطيب إيه اختياراته؟",
-        "a": "مصقول مطفي أو مرآة، وطلاء PVD بالألوان. القرار بيتاخد قبل التصنيع."
-      },
-      {
-        "q": "التوصيل بيوصل لفين؟",
-        "a": "التوصيل والتركيب بيتحددوا مع الورشة حسب المكان، ويتم الاتفاق عليهم قبل التصنيع."
-      }
-    ],
-    "privacy": {
-      "title": "سياسة الخصوصية",
-      "blocks": [
-        {
-          "h": "البيانات اللي بناخدها",
-          "p": "الاسم، رقم الموبايل، العنوان، وتفاصيل الطلب. بنستخدمها عشان نتواصل معاك وننفّذ الطلب بس."
-        },
-        {
-          "h": "مين بيشوفها",
-          "p": "الورشة بس. مفيش بيع أو مشاركة لبياناتك مع أي طرف تاني."
-        },
-        {
-          "h": "الاحتفاظ",
-          "p": "بنحتفظ ببيانات الطلب للمتابعة والضمان. لو عايز بياناتك تتشال، كلّمنا على رقم الورشة."
-        },
-        {
-          "h": "الدفع",
-          "p": "مفيش دفع أونلاين ومفيش بيانات بطاقات بتتخزن على الموقع. الدفع بيتحول بعد تأكيد الطلب."
-        }
-      ]
-    },
-    "terms": {
-      "title": "الشروط",
-      "blocks": [
-        {
-          "h": "الأسعار",
-          "p": "الأسعار بتتحدد بعد مراجعة المقاس والتشطيب. السعر اللي بيتقال على التليفون هو السعر النهائي للطلب."
-        },
-        {
-          "h": "التصنيع",
-          "p": "التصنيع بيبدأ بعد تأكيد الطلب ومراجعة التحويل. مفيش تصنيع قبل التأكيد."
-        },
-        {
-          "h": "المقاسات",
-          "p": "المقاسات اللي بتتبعت بتتأكد مع الورشة قبل القص. بعد تأكيد المقاس ماينفعش يتغير."
-        },
-        {
-          "h": "التسليم",
-          "p": "ميعاد التسليم بيتحدد مع الورشة حسب المكان وحجم الشغل."
-        },
-        {
-          "h": "الاستبدال",
-          "p": "القطع بتتعمل على المقاس، فمفيش استبدال بعد التصنيع إلا لو فيه عيب في التصنيع نفسه."
-        }
-      ]
-    }
+  "paymentNote": "رقم التحويل بيتأكد مع الورشة قبل التحويل، والورشة بتراجع إثبات التحويل وتأكد الطلب.",
+  "announce": "التصنيع يبدأ بعد تأكيد الطلب",
+  "deliveryNote": "التوصيل والتركيب بيتحددوا مع الورشة حسب المكان، ويتم الاتفاق عليهم قبل التصنيع.",
+  "madeNote": "كل قطعة بتتعمل بعد الطلب، على مقاس المكان.",
+  "paymentMethods": [
+   {
+    "id": "vodafone",
+    "name": "فودافون كاش",
+    "kind": "manual",
+    "enabled": true,
+    "number": "",
+    "note": ""
+   },
+   {
+    "id": "instapay",
+    "name": "إنستاباي",
+    "kind": "manual",
+    "enabled": true,
+    "number": "",
+    "note": ""
+   },
+   {
+    "id": "card",
+    "name": "بطاقة (فيزا / ماستركارد)",
+    "kind": "card",
+    "enabled": false,
+    "number": "",
+    "note": "لسه مش متاحة"
+   }
+  ],
+  "colors": [
+   "مصقول مطفي",
+   "مرآة (لامع)",
+   "ذهبي (PVD)",
+   "أسود (PVD)"
+  ],
+  "sub_en": "Stainless steel",
+  "tagline_en": "A stainless steel workshop for the home",
+  "announce_en": "Production starts after the order is confirmed",
+  "paymentNote_en": "The transfer number is confirmed with the workshop first; the workshop checks your transfer proof and confirms the order.",
+  "deliveryNote_en": "Delivery and fitting are agreed with the workshop depending on your place, before production.",
+  "madeNote_en": "Every piece is made to order: cut to size, welded, polished, then fitted.",
+  "payments_en": [
+   "Vodafone Cash",
+   "InstaPay"
+  ],
+  "colors_en": [
+   "Brushed matte",
+   "Mirror (polished)",
+   "Gold (PVD)",
+   "Black (PVD)"
+  ],
+  "hours_en": "",
+  "name_en": "Elsharabasy"
+ },
+ "home": {
+  "heroKicker": "ورشة الشرشابي · استانلس ستيل",
+  "heroTitle": "أحلى استانلس في مصر",
+  "heroText": "ترابيزات انتريه، هاندرلات، سلالم طايرة، ومناشر غسيل. تصنيع استانلس على مقاس المكان، والتشطيب بيتأكد مع الورشة قبل القص.",
+  "heroImage": "img/steel-plate-800.webp",
+  "heroNote": "كل قطعة تتعمل على مقاس المكان، والسعر بيتحدد بعد مراجعة المقاس.",
+  "materialTitle": "الخامة",
+  "materialLead": "سطح واحد، من غير وصلات في النص",
+  "materialText": "السطح بيتقص على مقاس القطعة مرة واحدة، والحرف بيتلحم ويتمصقل لحد ما يختفي الخط. التشطيب مصقول أو طلاء PVD، حسب اختيارك.",
+  "steps": [
+   {
+    "title": "مقاس على مقاس المكان",
+    "text": "تبعت المقاس بالسنتيمتر، والورشة ترسم القطعة وتأكدها معاك قبل القص.",
+    "title_en": "Made to fit your space",
+    "text_en": "You send the size in centimetres, and the workshop draws the piece and confirms it with you before cutting."
+   },
+   {
+    "title": "تشطيب مصقول أو PVD",
+    "text": "السطح يتعمل مصقول أو يتغطى بطلاء PVD، والقرار بيتاخد قبل التصنيع.",
+    "title_en": "Finish agreed before we cut",
+    "text_en": "The top can be brushed or coated in PVD, and that is decided before production."
+   },
+   {
+    "title": "تأكيد قبل التصنيع",
+    "text": "مفيش دفع أونلاين. الطلب يتأكد، وبعدها التحويل، والورشة تراجع الإثبات بنفسها.",
+    "title_en": "Confirmation before production",
+    "text_en": "No online payment. The order is confirmed, then you transfer, and the workshop checks it."
+   }
+  ],
+  "heroKicker_en": "Elsharabasy workshop · Stainless steel",
+  "heroTitle_en": "The finest stainless in Egypt",
+  "heroText_en": "Console tables, door and window handles, floating stairs and laundry racks. Stainless made to fit your space, with the finish agreed before we cut.",
+  "heroNote_en": "Every piece is made to fit your space, and the price is set after we review the size.",
+  "materialTitle_en": "The material",
+  "materialLead_en": "One sheet, with no joints in the middle",
+  "materialText_en": "The sheet is cut to the piece in one go, the edge is welded and polished until the line disappears. The finish is brushed or PVD, whichever you choose."
+ },
+ "collections": [
+  {
+   "id": "tables",
+   "name": "ترابيزات انتريه",
+   "short": "سطح بيتقص على مقاس الأوضة",
+   "text": "ترابيزات انتريه استانلس، السطح بيتقص على مقاس الأوضة والقاعدة بتتظبط معاه.",
+   "image": "img/steel-plate-800.webp",
+   "order": 1,
+   "name_en": "Console tables",
+   "desc_en": "A stainless top cut to the size of your room"
   },
-  "settings": {
-    "currency": "ج.م",
-    "whatsappFallback": true,
-    "trackNote": "اكتب رقم الطلب وآخر ٤ أرقام من موبايلك.",
-    "supabaseUrl": "https://dlsvxkcqdqdjtgjwvzzr.supabase.co",
-    "supabaseAnon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsc3Z4a2NxZHFkanRnand2enpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzMzOTIsImV4cCI6MjExMzYwOTM5Mn0.mlZBpfXj22GnWeBkb1w-DO_uq88mJ9GwjpwqIocNyuQ"
+  {
+   "id": "handles",
+   "name": "هاندرلات",
+   "short": "أطوال على مقاس الفتحة",
+   "text": "هاندرل استانلس للأبواب والشبابيك، بأطوال ومقاسات على مقاس الفتحة.",
+   "image": "img/steel-band-600.webp",
+   "order": 2,
+   "name_en": "Handles",
+   "desc_en": "Lengths made to fit the opening"
+  },
+  {
+   "id": "stairs",
+   "name": "سلالم طايرة",
+   "short": "درجات من غير قوائم ظاهرة",
+   "text": "السلم الطاير: درجات استانلس من غير قوائم ظاهرة، بيتحسب على ارتفاع الدور.",
+   "image": "img/steel-band-1200.webp",
+   "order": 3,
+   "name_en": "Floating stairs",
+   "desc_en": "Steps with no visible supports"
+  },
+  {
+   "id": "laundry",
+   "name": "مناشر غسيل",
+   "short": "فك وتركيب للاماكن الضيقة",
+   "text": "منشر غسيل استانلس فك وتركيب، بيتفك ويتخزن لو المساحة ضيقة.",
+   "image": "img/steel-plate-400.webp",
+   "order": 4,
+   "name_en": "Laundry racks",
+   "desc_en": "Fitted in tight spaces"
+  },
+  {
+   "id": "pvd",
+   "name": "طلاء PVD",
+   "short": "تشطيب لوني للاستانلس",
+   "text": "تشطيب لوني للاستانلس. النوع واللون بيتأكدوا مع الورشة قبل التصنيع.",
+   "image": "img/steel-band-1200.webp",
+   "order": 5,
+   "name_en": "PVD coating",
+   "desc_en": "Colour finish for stainless"
   }
+ ],
+ "products": [
+  {
+   "id": "salon-table",
+   "title": "ترابيزة انتريه استانلس",
+   "collection": "tables",
+   "size": "90 × 50",
+   "price": 2500,
+   "short": "ترابيزة انتريه بسطح استانلس وقاعدة بسيطة.",
+   "desc": "المقاس بيتظبط على الأوضة، والتشطيب (مصقول أو PVD) بيتأكد مع الورشة قبل القص.",
+   "images": [
+    "img/steel-plate-800.webp",
+    "img/steel-plate-400.webp"
+   ],
+   "optionLabel": "المقاس (سنتيمتر)",
+   "options": [
+    "90 × 50",
+    "110 × 60",
+    "مقاس خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "المقاس",
+     "value": "بيتظبط على المكان"
+    }
+   ],
+   "tags": [
+    "انتريه",
+    "مصقول"
+   ],
+   "featured": true,
+   "hidden": false,
+   "order": 1,
+   "variants": [
+    {
+     "size": "90 × 50",
+     "price": 2500,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "110 × 60",
+     "price": 3400,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "مقاس خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "corner-table",
+   "title": "ترابيزة ركنة",
+   "collection": "tables",
+   "size": "120 × 120",
+   "price": 4200,
+   "short": "ترابيزة ركنة على مقاس الركنة.",
+   "desc": "السطح بيتقص على مقاس الركنة والقاعدة بتتظبط معاه، والتشطيب بيتأكد قبل التصنيع.",
+   "images": [
+    "img/steel-plate-800.webp"
+   ],
+   "optionLabel": "المقاس (سنتيمتر)",
+   "options": [
+    "120 × 120",
+    "مقاس خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "المقاس",
+     "value": "بيتظبط على المكان"
+    }
+   ],
+   "tags": [
+    "ركنة",
+    "مصقول"
+   ],
+   "featured": true,
+   "hidden": false,
+   "order": 2,
+   "variants": [
+    {
+     "size": "120 × 120",
+     "price": 4200,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "مقاس خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "door-handle",
+   "title": "هاندرل باب",
+   "collection": "handles",
+   "size": "30 سم",
+   "price": 650,
+   "short": "هاندرل استانلس للباب، بطول على مقاس الفتحة.",
+   "desc": "الطول بيتحدد على مقاس الباب، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
+   "images": [
+    "img/steel-band-600.webp"
+   ],
+   "optionLabel": "الطول",
+   "options": [
+    "30 سم",
+    "40 سم",
+    "طول خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "الطول",
+     "value": "على مقاس الفتحة"
+    }
+   ],
+   "tags": [
+    "هاندرلات"
+   ],
+   "featured": false,
+   "hidden": false,
+   "order": 3,
+   "variants": [
+    {
+     "size": "30 سم",
+     "price": 650,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "40 سم",
+     "price": 850,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "طول خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "window-handle",
+   "title": "هاندرل شباك",
+   "collection": "handles",
+   "size": "20 سم",
+   "price": 450,
+   "short": "هاندرل استانلس للشباك، بطول على مقاس الفتحة.",
+   "desc": "الطول بيتحدد على مقاس الشباك، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
+   "images": [
+    "img/steel-band-600.webp"
+   ],
+   "optionLabel": "الطول",
+   "options": [
+    "20 سم",
+    "طول خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "الطول",
+     "value": "على مقاس الفتحة"
+    }
+   ],
+   "tags": [
+    "هاندرلات"
+   ],
+   "featured": false,
+   "hidden": false,
+   "order": 4,
+   "variants": [
+    {
+     "size": "20 سم",
+     "price": 450,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "طول خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "floating-stair",
+   "title": "السلم الطاير",
+   "collection": "stairs",
+   "size": "دور واحد",
+   "price": 12000,
+   "short": "درجات استانلس من غير قوائم ظاهرة.",
+   "desc": "بيتحسب على ارتفاع الدور، والورشة بتعاين المكان وتأكد المقاس قبل التصنيع.",
+   "images": [
+    "img/steel-band-1200.webp"
+   ],
+   "optionLabel": "عدد الأدوار",
+   "options": [
+    "دور واحد",
+    "دورين",
+    "مقاس خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "الحساب",
+     "value": "على ارتفاع الدور"
+    }
+   ],
+   "tags": [
+    "سلالم"
+   ],
+   "featured": true,
+   "hidden": false,
+   "order": 5,
+   "variants": [
+    {
+     "size": "دور واحد",
+     "price": 12000,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "دورين",
+     "price": 22000,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "مقاس خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "laundry-rack",
+   "title": "منشر غسيل فك وتركيب",
+   "collection": "laundry",
+   "size": "1 متر",
+   "price": 1800,
+   "short": "منشر استانلس بيتفك ويتخزن لو المساحة ضيقة.",
+   "desc": "بيتفك ويتركب بسهولة، والطول بيتحدد على مقاس المكان.",
+   "images": [
+    "img/steel-plate-400.webp"
+   ],
+   "optionLabel": "الطول",
+   "options": [
+    "1 متر",
+    "1.5 متر",
+    "مقاس خاص"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "مصقول مطفي أو مرآة"
+    },
+    {
+     "label": "التركيب",
+     "value": "فك وتركيب"
+    }
+   ],
+   "tags": [
+    "مناشر"
+   ],
+   "featured": false,
+   "hidden": false,
+   "order": 6,
+   "variants": [
+    {
+     "size": "1 متر",
+     "price": 1800,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "1.5 متر",
+     "price": 2500,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "مقاس خاص",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  },
+  {
+   "id": "pvd-coating",
+   "title": "طلاء PVD",
+   "collection": "pvd",
+   "size": "تشطيب ذهبي",
+   "price": 900,
+   "short": "تشطيب لوني للاستانلس.",
+   "desc": "النوع واللون بيتأكدوا مع الورشة قبل التصنيع، والسعر بيتحدد على حسب القطعة واللون.",
+   "images": [
+    "img/steel-band-1200.webp"
+   ],
+   "optionLabel": "اللون",
+   "options": [
+    "تشطيب ذهبي",
+    "تشطيب أسود",
+    "لون تاني"
+   ],
+   "specs": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل"
+    },
+    {
+     "label": "التشطيب",
+     "value": "طلاء PVD"
+    },
+    {
+     "label": "اللون",
+     "value": "بيتأكد مع الورشة"
+    }
+   ],
+   "tags": [
+    "PVD"
+   ],
+   "featured": false,
+   "hidden": false,
+   "order": 7,
+   "variants": [
+    {
+     "size": "تشطيب ذهبي",
+     "price": 900,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "تشطيب أسود",
+     "price": 900,
+     "available": true,
+     "custom": false
+    },
+    {
+     "size": "لون تاني",
+     "price": 0,
+     "available": true,
+     "custom": true
+    }
+   ]
+  }
+ ],
+ "pages": {
+  "about": {
+   "title": "عن الشرشابي",
+   "lead": "ورشة بتشتغل على المقاس، مش على المخزون",
+   "text": "كل قطعة بتتعمل بعد الطلب: نقص على المقاس، نلحّم، نصقل، وبعدين نركّب. مفيش قطع جاهزة بتتباع من غير ما تتأكد معاك الأول.",
+   "rows": [
+    {
+     "label": "الخامة",
+     "value": "ستانلس ستيل، تشطيب مصقول مطفي أو مرآة.",
+     "label_en": "Material",
+     "value_en": "Stainless steel, brushed or mirror finish."
+    },
+    {
+     "label": "المقاس",
+     "value": "بالمليمتر، بيتأكد معاك قبل القص.",
+     "label_en": "Sizes",
+     "value_en": "Anything you need, in centimetres."
+    },
+    {
+     "label": "التصنيع",
+     "value": "بيبدأ بعد تأكيد الطلب ومراجعة التحويل.",
+     "label_en": "Delivery",
+     "value_en": "Agreed with the workshop depending on your place."
+    },
+    {
+     "label": "التسليم",
+     "value": "بيتحدد مع الورشة حسب المكان."
+    }
+   ],
+   "title_en": "About Elsharabasy",
+   "lead_en": "A workshop that works to size, not to stock",
+   "text_en": "Every piece is made after you order: cut to size, welded, polished, then fitted. Nothing is sold ready-made before it is confirmed with you."
+  },
+  "faq": [
+   {
+    "q": "بتعملوا مقاسات خاصة؟",
+    "a": "أي مقاس. تبعت المقاس بالسنتيمتر، والورشة ترسم القطعة وتأكدها معاك قبل القص."
+   },
+   {
+    "q": "إزاي أدفع؟",
+    "a": "فودافون كاش أو إنستاباي. تبعت إثبات التحويل، والورشة تراجعه يدويًا وتأكد الطلب."
+   },
+   {
+    "q": "التصنيع بيبدأ إمتى؟",
+    "a": "بعد تأكيد الطلب ومراجعة التحويل. مفيش تصنيع قبل كده."
+   },
+   {
+    "q": "فيه دفع أونلاين بالبطاقة؟",
+    "a": "لسه لأ. الدفع حاليًا فودافون كاش أو إنستاباي بعد تأكيد الورشة."
+   },
+   {
+    "q": "التشطيب إيه اختياراته؟",
+    "a": "مصقول مطفي أو مرآة، وطلاء PVD بالألوان. القرار بيتاخد قبل التصنيع."
+   },
+   {
+    "q": "التوصيل بيوصل لفين؟",
+    "a": "التوصيل والتركيب بيتحددوا مع الورشة حسب المكان، ويتم الاتفاق عليهم قبل التصنيع."
+   }
+  ],
+  "privacy": {
+   "title": "سياسة الخصوصية",
+   "blocks": [
+    {
+     "h": "البيانات اللي بناخدها",
+     "p": "الاسم، رقم الموبايل، العنوان، وتفاصيل الطلب. بنستخدمها عشان نتواصل معاك وننفّذ الطلب بس."
+    },
+    {
+     "h": "مين بيشوفها",
+     "p": "الورشة بس. مفيش بيع أو مشاركة لبياناتك مع أي طرف تاني."
+    },
+    {
+     "h": "الاحتفاظ",
+     "p": "بنحتفظ ببيانات الطلب للمتابعة والضمان. لو عايز بياناتك تتشال، كلّمنا على رقم الورشة."
+    },
+    {
+     "h": "الدفع",
+     "p": "مفيش دفع أونلاين ومفيش بيانات بطاقات بتتخزن على الموقع. الدفع بيتحول بعد تأكيد الطلب."
+    }
+   ]
+  },
+  "terms": {
+   "title": "الشروط",
+   "blocks": [
+    {
+     "h": "الأسعار",
+     "p": "الأسعار بتتحدد بعد مراجعة المقاس والتشطيب. السعر اللي بيتقال على التليفون هو السعر النهائي للطلب."
+    },
+    {
+     "h": "التصنيع",
+     "p": "التصنيع بيبدأ بعد تأكيد الطلب ومراجعة التحويل. مفيش تصنيع قبل التأكيد."
+    },
+    {
+     "h": "المقاسات",
+     "p": "المقاسات اللي بتتبعت بتتأكد مع الورشة قبل القص. بعد تأكيد المقاس ماينفعش يتغير."
+    },
+    {
+     "h": "التسليم",
+     "p": "ميعاد التسليم بيتحدد مع الورشة حسب المكان وحجم الشغل."
+    },
+    {
+     "h": "الاستبدال",
+     "p": "القطع بتتعمل على المقاس، فمفيش استبدال بعد التصنيع إلا لو فيه عيب في التصنيع نفسه."
+    }
+   ]
+  }
+ },
+ "settings": {
+  "currency": "ج.م",
+  "whatsappFallback": true,
+  "trackNote": "اكتب رقم الطلب وآخر ٤ أرقام من موبايلك.",
+  "supabaseUrl": "https://dlsvxkcqdqdjtgjwvzzr.supabase.co",
+  "supabaseAnon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsc3Z4a2NxZHFkanRnand2enpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzMzOTIsImV4cCI6MjExMzYwOTM5Mn0.mlZBpfXj22GnWeBkb1w-DO_uq88mJ9GwjpwqIocNyuQ",
+  "trackNote_en": "Enter the order number and the last 4 digits of your mobile."
+ }
 }

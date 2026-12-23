@@ -389,6 +389,11 @@ function productEditor(p){
       '<div class="hint">كل مقاس بسعره. سيب السعر 0 لو المقاس ده بيتحدد مع الورشة. أي مقاس مقفول بيظهر «خلص».</div></div>'+
     '<div><label class="lbl">سطر قصير تحت الاسم</label><input class="inp" data-f="short" value="'+esc(p.short||'')+'"></div>'+
     '<div><label class="lbl">الوصف</label><textarea class="inp" data-f="desc">'+esc(p.desc||'')+'</textarea></div>'+
+    '<div style="background:var(--line2);border-radius:10px;padding:10px;margin:4px 0"><div class="tiny" style="margin-bottom:6px"><b>English (اختياري)</b> — لو سيبتها فاضية الموقع الإنجليزي يوري العربي.</div>'+
+      '<div><label class="lbl">Product name in English</label><input class="inp" data-f="title_en" value="'+esc(p.title_en||'')+'" placeholder="e.g. Stainless console table" style="direction:ltr;text-align:start"></div>'+
+      '<div style="margin-top:6px"><label class="lbl">Short line in English</label><input class="inp" data-f="short_en" value="'+esc(p.short_en||'')+'" style="direction:ltr;text-align:start"></div>'+
+      '<div style="margin-top:6px"><label class="lbl">Description in English</label><textarea class="inp" data-f="desc_en" style="direction:ltr;text-align:start">'+esc(p.desc_en||'')+'</textarea></div>'+
+    '</div>'+
     '<div><label class="lbl">المواصفات (كل سطر: الاسم | القيمة)</label><textarea class="inp" data-f="specs" style="min-height:96px">'+esc((p.specs||[]).map(function(s){return s.label+' | '+s.value;}).join('\n'))+'</textarea></div>'+
     '<div><label class="lbl">الصور</label><div class="imgs">'+imgs+'</div>'+
       '<div class="row" style="margin-top:8px"><input type="file" accept="image/*" id="pimg-'+esc(p.id)+'" style="font-size:12px"><button class="btn btn--sm" data-imgup="'+esc(p.id)+'">ارفع الصورة</button></div>'+
@@ -492,16 +497,20 @@ function renderPayments(){
 
 function renderContent(){
   var h='<div class="card"><h3>النصوص والمحل</h3><p>أي كلمة هنا بتظهر للزوار. بعد التعديل اضغط «حفظ ونشر».</p></div>';
+  function fieldHtml(f,id,path,labelText,ltr){
+    var v=getP(st.data,path);
+    var label='<label class="lbl" for="'+id+'">'+esc(labelText)+'</label>';
+    var style=ltr?' style="direction:ltr;text-align:start"':'';
+    if(f[2]==='pairs'){return '<div>'+label+'<textarea class="inp" id="'+id+'" data-path="'+esc(path)+'" data-type="pairs" data-k1="'+esc(f[3])+'" data-k2="'+esc(f[4])+'" style="min-height:88px'+(ltr?';direction:ltr;text-align:start':'')+'">'+esc(pairsToText(v,f[3],f[4]))+'</textarea></div>';}
+    if(f[2]==='csv'){return '<div>'+label+'<input class="inp" id="'+id+'" data-path="'+esc(path)+'" data-type="csv" value="'+esc((v||[]).join('، '))+'"'+style+'></div>';}
+    if(f[2]==='area'){return '<div>'+label+'<textarea class="inp" id="'+id+'" data-path="'+esc(path)+'"'+style+'>'+esc(v||'')+'</textarea></div>';}
+    return '<div>'+label+'<input class="inp" id="'+id+'" data-path="'+esc(path)+'" value="'+esc(v||'')+'"'+style+'></div>';
+  }
   CONTENT.forEach(function(sec,si){
     h+='<div class="card"><h3>'+esc(sec.t)+'</h3>';
     sec.f.forEach(function(f,i){
-      var id='cf-'+si+'-'+i;
-      var v=getP(st.data,f[0]);
-      var label='<label class="lbl" for="'+id+'">'+esc(f[1])+'</label>';
-      if(f[2]==='pairs'){h+='<div>'+label+'<textarea class="inp" id="'+id+'" data-path="'+esc(f[0])+'" data-type="pairs" data-k1="'+esc(f[3])+'" data-k2="'+esc(f[4])+'" style="min-height:88px">'+esc(pairsToText(v,f[3],f[4]))+'</textarea></div>';}
-      else if(f[2]==='csv'){h+='<div>'+label+'<input class="inp" id="'+id+'" data-path="'+esc(f[0])+'" data-type="csv" value="'+esc((v||[]).join('، '))+'"></div>';}
-      else if(f[2]==='area'){h+='<div>'+label+'<textarea class="inp" id="'+id+'" data-path="'+esc(f[0])+'">'+esc(v||'')+'</textarea></div>';}
-      else {h+='<div>'+label+'<input class="inp" id="'+id+'" data-path="'+esc(f[0])+'" value="'+esc(v||'')+'"></div>';}
+      h+=fieldHtml(f,'cf-'+si+'-'+i,f[0],f[1],false);
+      h+=fieldHtml(f,'cf-'+si+'-'+i+'-en',f[0]+'_en','EN — '+f[1],true);
     });
     h+='</div>';
   });
