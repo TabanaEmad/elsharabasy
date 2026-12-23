@@ -401,6 +401,21 @@ var CONTENT=[
     ['brand.paymentNote','ملاحظة الدفع','text'],['brand.deliveryNote','ملاحظة التوصيل','text'],['brand.madeNote','ملاحظة التصنيع','text']
   ]}
 ];
+
+function renderPayments(){
+  var ms=(st.data.brand.paymentMethods||[]);
+  var h='<div class="card"><h3>طرق الدفع</h3><p>رقم التحويل بيظهر للعميل في صفحة الطلب. لو سيبته فاضي، الرسالة بتقول إن الرقم بيتأكد مع الورشة قبل التحويل.</p>';
+  ms.forEach(function(m,i){
+    h+='<div class="row2"><div><label class="lbl">'+esc(m.name)+' — رقم التحويل</label>'+
+      '<input class="inp code" data-pm="'+i+'.number" value="'+esc(m.number||'')+'" placeholder="01xxxxxxxxx"></div>'+
+      '<div><label class="lbl">الحالة</label><select class="inp" data-pm="'+i+'.enabled">'+
+      '<option value="1"'+(m.enabled!==false?' selected':'')+'>مفعّلة</option>'+
+      '<option value="0"'+(m.enabled===false?' selected':'')+'>مقفولة</option></select></div></div>';
+  });
+  h+='</div>';
+  return h;
+}
+
 function renderContent(){
   var h='<div class="card"><h3>النصوص والمحل</h3><p>أي كلمة هنا بتظهر للزوار. بعد التعديل اضغط «حفظ ونشر».</p></div>';
   CONTENT.forEach(function(sec,si){
@@ -416,6 +431,7 @@ function renderContent(){
     });
     h+='</div>';
   });
+  h+=renderPayments();
   $('#tab-content').innerHTML=h;
 }
 
@@ -744,6 +760,11 @@ document.addEventListener('input',function(e){
     var cid=st.editing.slice(2),c=(st.data.collections||[]).filter(function(x){return x.id===cid;})[0];
     if(!c)return;
     c[el.getAttribute('data-cf')]=el.type==='checkbox'?el.checked:el.value;bar();return;
+  }
+  if(el.matches('[data-pm]')&&st.data){
+    var parts=el.getAttribute('data-pm').split('.'),pm=(st.data.brand.paymentMethods||[])[Number(parts[0])];
+    if(pm){ pm[parts[1]]= parts[1]==='enabled' ? (el.value==='1') : el.value; bar(); }
+    return;
   }
   if(el.id==='orderSearch'){st.q=el.value;renderOrders();$('#orderSearch').focus();return;}
 });
