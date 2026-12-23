@@ -218,7 +218,7 @@
     if (!parts.length) return { name: 'home', q: q };
     if (parts[0] === 'c' && parts[1]) return { name: 'collection', id: parts[1], q: q };
     if (parts[0] === 'p' && parts[1]) return { name: 'product', id: parts[1], q: q };
-    if (['cart', 'order', 'track', 'myorders', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
+    if (['cart', 'order', 'track', 'myorders', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
     return { name: '404', q: q };
   }
 
@@ -439,7 +439,9 @@
             '<details open><summary>الخامات والتشطيب</summary><div class="acc__b"><dl class="specs" style="margin:0">' + specs + '</dl></div></details>' +
             '<details><summary>المقاسات</summary><div class="acc__b">المقاسات المكتوبة بالسنتيمتر. أي مقاس تاني يتعمل على الطلب، وبيتأكد قبل التصنيع.</div></details>' +
             '<details><summary>التوصيل والتركيب</summary><div class="acc__b">' + esc(D.brand.deliveryNote) + '</div></details>' +
-            '<details><summary>الدفع والتأكيد</summary><div class="acc__b">' + esc((D.brand.payments || []).join(' أو ')) + '. تبعت إثبات التحويل، والورشة تراجعه وتأكد الطلب — التصنيع مايبدأش قبل التأكيد.</div></details>' +
+            '<details><summary>الدفع والتأكيد</summary><div class="acc__b">' + (LANG === 'en'
+              ? esc((D.brand.payments || []).join(' or ')) + '. You send the transfer proof, the workshop checks it and confirms the order. Production does not start before that confirmation.'
+              : esc((D.brand.payments || []).join(' أو ')) + '. تبعت إثبات التحويل، والورشة تراجعه وتأكد الطلب — التصنيع مايبدأش قبل التأكيد.') + '</div></details>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -634,6 +636,7 @@
       case 'order': inner = viewOrder(); break;
       case 'track': inner = viewTrack(); break;
       case 'myorders': inner = viewMyOrders(); break;
+      case 'search': inner = viewSearch(r.q); break;
       case 'about': case 'faq': case 'contacts': case 'privacy': case 'terms': inner = viewInfo(r.name); break;
       default: inner = view404();
     }
@@ -646,6 +649,7 @@
     if (r.name === 'order') bindOrder();
     if (r.name === 'track') bindTrack();
     if (r.name === 'myorders') bindMyOrders();
+    if (r.name === 'search') bindSearch();
     if (r.name === 'cart') { var c = $('#clearCart'); if (c) c.addEventListener('click', function () { clearCart(); toast('اتفرغت السلة'); }); }
     window.scrollTo(0, 0);
   }
@@ -684,12 +688,7 @@
       });
     });
     var sb2 = $('#searchBtn');
-    if (sb2) sb2.addEventListener('click', function () {
-      var q = prompt('تدور على إيه؟');
-      if (!q) return;
-      var hit = products().filter(function (p) { return (p.title + ' ' + (p.tags || []).join(' ') + ' ' + (p.short || '')).indexOf(q) >= 0; })[0];
-      if (hit) go('#/p/' + hit.id); else toast('مفيش نتيجة. جرّب «ترابيزة» أو «هاندرل».');
-    });
+    if (sb2) sb2.addEventListener('click', function () { go('#/search'); });
   }
 
   function bindProduct(id) {
@@ -733,10 +732,10 @@
       var color = g('ccolor'), other = g('cother');
       var msg = $('#cwMsg');
       var errs = [];
-      if (place.length < 3) errs.push('اكتب مكان التركيب');
-      if (!w || !h) errs.push('اكتب العرض والطول بالسنتيمتر');
-      if (!color) errs.push('اختار لون الاستانلس');
-      if (color === '__other' && other.length < 2) errs.push('اكتب اسم اللون');
+      if (place.length < 3) errs.push(t('اكتب مكان التركيب'));
+      if (!w || !h) errs.push(t('اكتب العرض والطول بالسنتيمتر'));
+      if (!color) errs.push(t('اختار لون الاستانلس'));
+      if (color === '__other' && other.length < 2) errs.push(t('اكتب اسم اللون'));
       if (errs.length) {
         if (msg) msg.innerHTML = '<span style="color:var(--red)">' + errs.join(' · ') + '</span>';
         return;
@@ -1068,6 +1067,41 @@
       (o.status === 'canceled' ? '<div class="errbox" style="margin-top:10px">الطلب ملغي.</div>' : (showTimeline ? '<ul class="timeline" style="margin-top:12px">' + tl + '</ul>' : '')) +
       (o.admin_note ? '<div class="notice" style="margin-top:12px">' + esc(o.admin_note) + '</div>' : '') +
       '</div>';
+  }
+
+  /* ---------- البحث ---------- */
+  function searchList(q) {
+    var term = String(q || '').toLowerCase().trim();
+    if (!term) return products();
+    return products().filter(function (p) {
+      var c = coll(p.collection) || {};
+      var hay = [p.id, p.title, p.title_en, p.short, p.short_en, p.desc, p.desc_en, p.size,
+        c.name, c.name_en, c.short, c.short_en,
+        (p.tags || []).join(' '), (p.options || []).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(term) >= 0;
+    });
+  }
+  function viewSearch(q) {
+    var query = (q && q.q) || '';
+    var list = searchList(query);
+    return '<div class="wrap"><div class="crumbs"><a href="#/">' + esc(t('الرئيسية')) + '</a><span>/</span><span>' + esc(t('بحث')) + '</span></div>' +
+      '<h1 style="font-size:24px;margin:6px 0 10px">' + esc(t('بحث في القطع')) + '</h1>' +
+      '<div class="searchbox"><input class="inp" id="searchInput" type="search" autocomplete="off" placeholder="' + esc(t('اكتب اسم القطعة أو نوعها')) + '" value="' + esc(query) + '"></div>' +
+      '<div id="searchResults" class="grid">' + list.map(card).join('') + '</div>' +
+      '<div id="searchEmpty" ' + (list.length ? 'hidden' : '') + '><div class="empty"><b>' + esc(t('مفيش نتايج للبحث ده. جرّب كلمة تانية.')) + '</b><div style="margin-top:12px"><a class="btn btn--primary" href="#/">' + esc(t('شوف كل القطع')) + '</a></div></div></div>' +
+      '</div>';
+  }
+  function bindSearch() {
+    var si = $('#searchInput'), host = $('#searchResults'), empty = $('#searchEmpty');
+    if (!si || !host) return;
+    var paint = function () {
+      var list = searchList(si.value);
+      host.innerHTML = list.map(card).join('');
+      if (empty) empty.hidden = list.length > 0;
+      trDom(host);
+    };
+    si.addEventListener('input', paint);
+    si.focus();
   }
 
   /* ---------- الموافقة على السعر ---------- */

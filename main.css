@@ -342,3 +342,12 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 :root[data-theme=dark] .acc__b{color:var(--ink2)}
 :root[data-theme=dark] .pc__b b{color:var(--ink)}
 .strip__dot{opacity:.6;margin:0 2px}
+
+/* إصلاحات مراجعة التيستر */
+:root[data-theme=dark] .pc__price{color:var(--gold)}
+:root[data-theme=dark] .strip a{color:#f0d9a4}
+:root[data-theme=dark] .fav{background:rgba(28,26,21,.9);color:var(--ink)}
+:root[data-theme=dark] .fav.on{color:#e2826f}
+:root[data-theme=dark] .pc__meta{color:var(--ink3)}
+.searchbox{margin:14px 0 18px}
+.searchbox .inp{font-size:15px}

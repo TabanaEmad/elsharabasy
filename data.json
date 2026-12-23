@@ -129,7 +129,9 @@
    "image": "img/steel-plate-800.webp",
    "order": 1,
    "name_en": "Console tables",
-   "desc_en": "A stainless top cut to the size of your room"
+   "desc_en": "A stainless top cut to the size of your room",
+   "short_en": "A stainless top cut to the size of your room",
+   "text_en": "Stainless console tables; the top is cut to your room and the base is matched to it."
   },
   {
    "id": "handles",
@@ -139,7 +141,9 @@
    "image": "img/steel-band-600.webp",
    "order": 2,
    "name_en": "Handles",
-   "desc_en": "Lengths made to fit the opening"
+   "desc_en": "Lengths made to fit the opening",
+   "short_en": "Lengths made to fit the opening",
+   "text_en": "Door and window handles made to the exact length of the opening."
   },
   {
    "id": "stairs",
@@ -149,7 +153,9 @@
    "image": "img/steel-band-1200.webp",
    "order": 3,
    "name_en": "Floating stairs",
-   "desc_en": "Steps with no visible supports"
+   "desc_en": "Steps with no visible supports",
+   "short_en": "Steps with no visible supports",
+   "text_en": "Floating steps with no visible supports underneath."
   },
   {
    "id": "laundry",
@@ -159,7 +165,9 @@
    "image": "img/steel-plate-400.webp",
    "order": 4,
    "name_en": "Laundry racks",
-   "desc_en": "Fitted in tight spaces"
+   "desc_en": "Fitted in tight spaces",
+   "short_en": "Fitted in tight spaces",
+   "text_en": "Laundry racks that can be taken down and fitted in tight spaces."
   },
   {
    "id": "pvd",
@@ -169,7 +177,9 @@
    "image": "img/steel-band-1200.webp",
    "order": 5,
    "name_en": "PVD coating",
-   "desc_en": "Colour finish for stainless"
+   "desc_en": "Colour finish for stainless",
+   "short_en": "Colour finish for stainless",
+   "text_en": "PVD coating gives the stainless a gold, black or bronze colour that lasts."
   }
  ],
  "products": [
@@ -194,15 +204,21 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "المقاس",
-     "value": "بيتظبط على المكان"
+     "value": "بيتظبط على المكان",
+     "label_en": "Size",
+     "value_en": "Fitted to your space"
     }
    ],
    "tags": [
@@ -252,15 +268,21 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "المقاس",
-     "value": "بيتظبط على المكان"
+     "value": "بيتظبط على المكان",
+     "label_en": "Size",
+     "value_en": "Fitted to your space"
     }
    ],
    "tags": [
@@ -305,11 +327,15 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "الطول",
@@ -362,11 +388,15 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "الطول",
@@ -414,11 +444,15 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "الحساب",
@@ -472,11 +506,15 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "مصقول مطفي أو مرآة"
+     "value": "مصقول مطفي أو مرآة",
+     "label_en": "Finish",
+     "value_en": "Brushed matte or mirror"
     },
     {
      "label": "التركيب",
@@ -530,11 +568,14 @@
    "specs": [
     {
      "label": "الخامة",
-     "value": "ستانلس ستيل"
+     "value": "ستانلس ستيل",
+     "label_en": "Material",
+     "value_en": "Stainless steel"
     },
     {
      "label": "التشطيب",
-     "value": "طلاء PVD"
+     "value": "طلاء PVD",
+     "label_en": "Finish"
     },
     {
      "label": "اللون",
