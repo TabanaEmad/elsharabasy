@@ -279,9 +279,9 @@
     var customVs = allV.filter(function (v) { return v.custom; });
     var opts = vs.map(function (v, i) {
       var first = vs.filter(function (x) { return x.available; })[0] === v;
-      var pl = v.price > 0 ? money(v.price) : 'السعر عند الطلب';
+      var pl = v.price > 0 ? money(v.price) : '';
       return '<button class="size size--v' + (first ? ' on' : '') + (v.available ? '' : ' size--off') + '" data-opt="' + esc(v.size) + '" data-price="' + v.price + '" data-idx="' + v.i + '"' + (v.available ? '' : ' disabled') + '>' +
-        '<b>' + esc(v.size) + '</b><span>' + esc(v.available ? pl : 'خلص') + '</span></button>';
+        '<b>' + esc(v.size) + '</b>' + (v.available ? (pl ? '<span>' + esc(pl) + '</span>' : '') : '<span>خلص</span>') + '</button>';
     }).join('');
     var firstV = vs.filter(function (x) { return x.available; })[0] || vs[0] || { price: 0, custom: false, size: '' };
     var specs = (p.specs || []).map(function (s) { return '<div><dt>' + esc(s.label) + '</dt><dd>' + esc(s.value) + '</dd></div>'; }).join('');
