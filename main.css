@@ -335,3 +335,9 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 :root[data-theme=dark] .acc{background:var(--white)}
 :root[data-theme=dark] .specs dt,
 :root[data-theme=dark] .steps li{color:var(--ink2)}
+:root[data-theme=dark] .mobilebuy{background:rgba(28,26,21,.97);border-top-color:var(--line);box-shadow:0 -6px 20px -14px rgba(0,0,0,.9)}
+:root[data-theme=dark] .drawer{background:var(--white)}
+:root[data-theme=dark] .thumbs .thumb{background:#26231d}
+:root[data-theme=dark] .size--v{background:#242019}
+:root[data-theme=dark] .acc__b{color:var(--ink2)}
+:root[data-theme=dark] .pc__b b{color:var(--ink)}
