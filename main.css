@@ -284,3 +284,6 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 .cfield--wide{grid-column:1 / -1}
 .cfield .inp{min-height:42px;font-weight:400;font-size:14px;padding:9px 11px}
 .line__meta{display:block;font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+
+.bigcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:29px;font-weight:800;letter-spacing:3px;direction:ltr;background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:14px;padding:9px 18px;display:inline-block;margin-top:6px}
+.myorder .chip{margin-top:2px}

@@ -8,6 +8,7 @@
   var CART_KEY = 'sh.cart.v2';
   var FAV_KEY = 'sh.fav.v2';
   var CUSTOMER_KEY = 'sh.customer.v2';
+  var MY_KEY = 'sh.myorders.v1';
 
   var D = null;
   var root = $('#root');
@@ -15,6 +16,12 @@
   var favs = readLS(FAV_KEY, []);
   var customer = readLS(CUSTOMER_KEY, {});
 
+  function myOrders() { return readLS(MY_KEY, []); }
+  function saveMyOrder(o) {
+    var list = myOrders().filter(function (x) { return x.code !== o.code; });
+    list.unshift(o);
+    writeLS(MY_KEY, list.slice(0, 40));
+  }
   function readLS(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -113,7 +120,7 @@
     if (!parts.length) return { name: 'home', q: q };
     if (parts[0] === 'c' && parts[1]) return { name: 'collection', id: parts[1], q: q };
     if (parts[0] === 'p' && parts[1]) return { name: 'product', id: parts[1], q: q };
-    if (['cart', 'order', 'track', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
+    if (['cart', 'order', 'track', 'myorders', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
     return { name: '404', q: q };
   }
 
@@ -152,6 +159,7 @@
           '<li><a href="#/faq">أسئلة متكررة</a></li>' +
           '<li><a href="#/contacts">تواصل</a></li>' +
           '<li><a href="#/track">متابعة طلب</a></li>' +
+          '<li><a href="#/myorders">طلباتي</a></li>' +
         '</ul></div>' +
       '</div><div class="foot__bot"><span>© ' + esc(D.brand.name) + ' — كل الحقوق محفوظة</span>' +
         '<span class="row" style="gap:12px"><a href="#/privacy">سياسة الخصوصية</a><a href="#/terms">الشروط</a>' +
@@ -432,6 +440,54 @@
     return '<div class="wrap"><div class="empty" style="padding:70px 12px"><b>الصفحة مش موجودة</b>يمكن اللينك قديم أو فيه غلطة.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">الرئيسية</a></div></div></div>';
   }
 
+
+  function viewMyOrders() {
+    var list = myOrders();
+    if (!list.length) {
+      return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>طلباتي</span></div>' +
+        '<h1 style="font-size:24px;margin:6px 0 10px">طلباتي</h1>' +
+        '<div class="empty" style="padding:50px 12px"><b>مفيش طلبات على الجهاز ده</b>أي طلب تعمله من المتصفح ده هيظهر هنا لوحده.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">شوف القطع</a></div></div>' +
+        '<p class="tiny muted center" style="max-width:420px;margin:16px auto">لو عملت طلب من جهاز تاني، تقدر تتابعه برقم الطلب وآخر ٤ أرقام من موبايلك من <a href="#/track" style="text-decoration:underline">صفحة المتابعة</a>.</p></div>';
+    }
+    var rows = list.map(function (o) {
+      var items = (o.items || []).map(function (it) { return esc(it.title) + (it.size ? ' · ' + esc(it.size) : '') + ' × ' + (it.qty || 1); }).join('، ');
+      var d = new Date(o.ts);
+      var when = d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+      return '<div class="card pad myorder" data-mc="' + esc(o.code) + '" data-l4="' + esc(o.last4 || '') + '">' +
+        '<div class="between"><div><div class="tiny muted">' + esc(when) + '</div><div class="code">' + esc(o.code) + '</div></div>' +
+        '<span class="chip" data-chip="' + esc(o.code) + '">…</span></div>' +
+        '<div class="tiny muted" style="margin-top:8px">' + items + '</div>' +
+        '<div class="between" style="margin-top:10px"><b style="font-size:14px">' + (Number(o.total) > 0 ? money(o.total) : 'السعر عند الطلب') + '</b>' +
+        '<a class="btn btn--sm" href="#/track?code=' + encodeURIComponent(o.code) + '">التفاصيل</a></div>' +
+        '<div class="tiny" data-msg="' + esc(o.code) + '" style="margin-top:6px;color:var(--ink2)"></div>' +
+        '</div>';
+    }).join('');
+    return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>طلباتي</span></div>' +
+      '<div class="between" style="margin:6px 0 12px"><h1 style="font-size:24px">طلباتي</h1>' +
+      '<button class="btn btn--sm" id="myRefresh">تحديث الحالة</button></div>' +
+      '<p class="tiny muted">الطلبات دي محفوظة على الجهاز ده. الحالة بتتحدث من الورشة.</p>' +
+      rows + '</div>';
+  }
+
+  function bindMyOrders() {
+    var s = sb();
+    $$('.myorder').forEach(function (el) {
+      var code = el.getAttribute('data-mc'), l4 = el.getAttribute('data-l4');
+      var chip = el.querySelector('[data-chip]'), msg = el.querySelector('[data-msg]');
+      if (!s || !l4) { if (chip) { chip.textContent = '—'; } return; }
+      fetch(s.url + '/rest/v1/rpc/track_order', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_code: code, p_last4: l4 }) })
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          if (!o || !o.code) { if (chip) chip.textContent = '—'; return; }
+          var st = STATUS[o.status] || STATUS.new;
+          if (chip) { chip.className = 'chip ' + st.c; chip.textContent = st.t; }
+          if (msg) msg.textContent = st.d;
+        })
+        .catch(function () { if (chip) chip.textContent = '—'; });
+    });
+    var b = $('#myRefresh'); if (b) b.addEventListener('click', function () { render(); });
+  }
+
   /* ---------- supabase (orders) ---------- */
   function sb() {
     var s = D.settings || {};
@@ -463,6 +519,7 @@
       case 'favorites': inner = viewFavorites(); break;
       case 'order': inner = viewOrder(); break;
       case 'track': inner = viewTrack(); break;
+      case 'myorders': inner = viewMyOrders(); break;
       case 'about': case 'faq': case 'contacts': case 'privacy': case 'terms': inner = viewInfo(r.name); break;
       default: inner = view404();
     }
@@ -473,6 +530,7 @@
     if (r.name === 'product') bindProduct(r.id);
     if (r.name === 'order') bindOrder();
     if (r.name === 'track') bindTrack();
+    if (r.name === 'myorders') bindMyOrders();
     if (r.name === 'cart') { var c = $('#clearCart'); if (c) c.addEventListener('click', function () { clearCart(); toast('اتفرغت السلة'); }); }
     window.scrollTo(0, 0);
   }
@@ -481,7 +539,7 @@
     var base = D.brand.name + ' — ' + (D.brand.tagline || '');
     if (r.name === 'product') { var p = product(r.id); return p ? p.title + ' — ' + D.brand.name : base; }
     if (r.name === 'collection') { var c = coll(r.id); return c ? c.name + ' — ' + D.brand.name : base; }
-    var map = { cart: 'السلة', order: 'إتمام الطلب', track: 'متابعة طلب', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة' };
+    var map = { cart: 'السلة', order: 'إتمام الطلب', track: 'متابعة طلب', myorders: 'طلباتي', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة' };
     return map[r.name] ? map[r.name] + ' — ' + D.brand.name : base;
   }
 
@@ -766,18 +824,21 @@
     }
 
     function finish(code, v, items, warn, waHref) {
-      var body = '<div class="wrap"><div class="card pad" style="max-width:640px;margin:20px auto">' +
-        '<div class="okbox">وصلنا طلبك. الورشة بتراجعه وبتكلمك على الموبايل اللي كتبته.</div>' +
+      var tot = items.reduce(function (n, it) { return n + (Number(it.price) || 0) * (Number(it.qty) || 1); }, 0);
+      saveMyOrder({ code: code, ts: Date.now(), total: tot, items: items, last4: String(v.phone || '').slice(-4), name: v.name });
+      var body = '<div class="wrap"><div class="card pad" style="max-width:640px;margin:18px auto">' +
+        '<div class="okbox">تم استلام طلبك. الورشة بتراجعه وبتكلمك على الموبايل اللي كتبته.</div>' +
         (warn ? '<div class="notice" style="margin-top:10px">' + esc(warn) + '</div>' : '') +
-        '<h2 style="font-size:18px;margin:16px 0 6px">رقم الطلب</h2>' +
-        '<div class="code">' + esc(code) + '</div>' +
-        '<p class="tiny muted" style="margin-top:8px">احتفظ بالرقم ده — تقدر تتابع بيه حالة الطلب من صفحة «متابعة طلب» مع آخر ٤ أرقام من موبايلك.</p>' +
-        '<div class="row" style="margin-top:16px;gap:10px;flex-wrap:wrap">' +
-          '<a class="btn btn--wa" href="' + (waHref || wa(waOrderText(code, v.name, items))) + '" target="_blank" rel="noopener">ابعت التفاصيل على واتساب</a>' +
-          '<a class="btn" href="#/track?code=' + encodeURIComponent(code) + '">متابعة الطلب</a>' +
-          '<a class="btn btn--ghost" href="#/">الرئيسية</a>' +
+        '<div class="center" style="margin-top:18px"><div class="tiny muted">رقم طلبك</div>' +
+        '<div class="bigcode">' + esc(code) + '</div>' +
+        '<div class="tiny" style="color:var(--ink2);margin-top:6px">احفظ الرقم ده — بيه تتابع طلبك.</div></div>' +
+        '<a class="btn btn--primary btn--block" href="#/track?code=' + encodeURIComponent(code) + '" style="margin-top:16px">تابع طلبك</a>' +
+        '<div class="row" style="margin-top:10px;gap:10px;flex-wrap:wrap">' +
+          '<a class="btn" style="flex:1" href="#/myorders">كل طلباتي</a>' +
+          '<a class="btn btn--wa" style="flex:1" href="' + (waHref || wa(waOrderText(code, v.name, items))) + '" target="_blank" rel="noopener">واتساب</a>' +
         '</div>' +
         '<p class="tiny muted" style="margin-top:14px">الدفع: ' + esc(v.pay || '') + ' — ' + esc(D.brand.paymentNote || '') + '</p>' +
+        '<p class="tiny muted" style="margin-top:6px">طلباتك محفوظة على الجهاز ده، فتقدر ترجع لها في أي وقت من «طلباتي».</p>' +
         '</div></div>';
       root.innerHTML = shell(body);
       renderCart(); bindGlobal();
@@ -797,7 +858,9 @@
           '<div><label class="lbl" for="tPhone">آخر ٤ أرقام من الموبايل</label><input class="inp" id="tPhone" inputmode="numeric" maxlength="4" placeholder="1234" style="direction:ltr;text-align:start"></div>' +
           '<button class="btn btn--primary" type="submit">اعرف حالة الطلب</button>' +
         '</form><div id="trackOut" style="margin-top:14px"></div>' +
-      '</div></div>';
+      '</div>' +
+      '<div class="center" style="margin-top:12px"><a class="tiny" href="#/myorders" style="text-decoration:underline;color:var(--gold)">شوف كل طلباتي على الجهاز ده</a></div>' +
+      '</div>';
   }
 
   var STATUS = {
