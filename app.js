@@ -737,7 +737,7 @@
     var order = ['new', 'preparing', 'ready', 'delivered'];
     var idx = order.indexOf(o.status);
     var items = (o.items || []).map(function (it) {
-      return '<div class="sumline"><span>' + esc(it.title) + (it.size ? ' · ' + esc(it.size) : '') + ' × ' + (it.qty || 1) + '</span><b>' + money(it.price) + '</b></div>';
+      return '<div class="sumline"><span>' + esc(it.title) + (it.size ? ' · ' + esc(it.size) : '') + ' — الكمية ' + (it.qty || 1) + '</span><b>' + money(it.price) + '</b></div>';
     }).join('');
     var tl = order.map(function (k, i) {
       var s2 = STATUS[k];

@@ -493,7 +493,7 @@ function renderOrders(){
     host.innerHTML='<div class="card"><h3>دخول الطلبات</h3><p>سجّل دخول بحساب الإدارة عشان تشوف الطلبات وتغيّر حالتها.</p>'+
       '<div><label class="lbl">الإيميل</label><input class="inp code" id="sbEmail" value="'+esc(s.email||'')+'" autocomplete="username"></div>'+
       '<div><label class="lbl">الباسورد</label><input class="inp" id="sbPass" type="password" autocomplete="current-password"></div>'+
-      '<button class="btn btn--p" id="sbLogin">دخول</button><div id="sbMsg"></div></div>';
+      '<button class="btn btn--p" id="sbLogin">دخول</button>'+ '<button class="btn btn--sm" id="sbForgot" style="margin-top:8px">نسيت كلمة السر</button><div id="sbMsg"></div></div>';
     return;
   }
   var counts={all:st.orders.length};
@@ -694,6 +694,14 @@ document.addEventListener('click',function(e){
     var em=($('#sbEmail')||{}).value.trim(),pw=($('#sbPass')||{}).value;
     $('#sbMsg').innerHTML='<div class="tiny">بيدخل…</div>';
     sbSignIn(em,pw).then(function(){loadOrders();}).catch(function(err){$('#sbMsg').innerHTML='<div class="bad">'+esc(err.message)+'</div>';});
+    return;
+  }
+  if((b=e.target.closest('#sbForgot'))){
+    var em2=($('#sbEmail')||{}).value.trim();
+    if(!em2){$('#sbMsg').innerHTML='<div class="bad">اكتب الإيميل الأول.</div>';return;}
+    fetch(sbUrl()+'/auth/v1/recover',{method:'POST',headers:sbBase(),body:JSON.stringify({email:em2})})
+      .then(function(r){$('#sbMsg').innerHTML=r.ok?'<div class="ok">بعتنالك لينك على الإيميل تغيّر منه كلمة السر.</div>':'<div class="bad">مش قادرين نبعت اللينك دلوقتي.</div>';})
+      .catch(function(){$('#sbMsg').innerHTML='<div class="bad">مش قادرين نبعت اللينك دلوقتي.</div>';});
     return;
   }
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
