@@ -127,7 +127,7 @@
       "title": "ترابيزة انتريه استانلس",
       "collection": "tables",
       "size": "90 × 50",
-      "price": 0,
+      "price": 2500,
       "short": "ترابيزة انتريه بسطح استانلس وقاعدة بسيطة.",
       "desc": "المقاس بيتظبط على الأوضة، والتشطيب (مصقول أو PVD) بيتأكد مع الورشة قبل القص.",
       "images": [
@@ -164,13 +164,13 @@
       "variants": [
         {
           "size": "90 × 50",
-          "price": 0,
+          "price": 2500,
           "available": true,
           "custom": false
         },
         {
           "size": "110 × 60",
-          "price": 0,
+          "price": 3400,
           "available": true,
           "custom": false
         },
@@ -187,7 +187,7 @@
       "title": "ترابيزة ركنة",
       "collection": "tables",
       "size": "120 × 120",
-      "price": 0,
+      "price": 4200,
       "short": "ترابيزة ركنة على مقاس الركنة.",
       "desc": "السطح بيتقص على مقاس الركنة والقاعدة بتتظبط معاه، والتشطيب بيتأكد قبل التصنيع.",
       "images": [
@@ -222,7 +222,7 @@
       "variants": [
         {
           "size": "120 × 120",
-          "price": 0,
+          "price": 4200,
           "available": true,
           "custom": false
         },
@@ -239,7 +239,7 @@
       "title": "هاندرل باب",
       "collection": "handles",
       "size": "30 سم",
-      "price": 0,
+      "price": 650,
       "short": "هاندرل استانلس للباب، بطول على مقاس الفتحة.",
       "desc": "الطول بيتحدد على مقاس الباب، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
       "images": [
@@ -274,13 +274,13 @@
       "variants": [
         {
           "size": "30 سم",
-          "price": 0,
+          "price": 650,
           "available": true,
           "custom": false
         },
         {
           "size": "40 سم",
-          "price": 0,
+          "price": 850,
           "available": true,
           "custom": false
         },
@@ -297,7 +297,7 @@
       "title": "هاندرل شباك",
       "collection": "handles",
       "size": "20 سم",
-      "price": 0,
+      "price": 450,
       "short": "هاندرل استانلس للشباك، بطول على مقاس الفتحة.",
       "desc": "الطول بيتحدد على مقاس الشباك، والتشطيب بيتأكد مع الورشة قبل التصنيع.",
       "images": [
@@ -331,7 +331,7 @@
       "variants": [
         {
           "size": "20 سم",
-          "price": 0,
+          "price": 450,
           "available": true,
           "custom": false
         },
@@ -348,7 +348,7 @@
       "title": "السلم الطاير",
       "collection": "stairs",
       "size": "دور واحد",
-      "price": 0,
+      "price": 12000,
       "short": "درجات استانلس من غير قوائم ظاهرة.",
       "desc": "بيتحسب على ارتفاع الدور، والورشة بتعاين المكان وتأكد المقاس قبل التصنيع.",
       "images": [
@@ -383,13 +383,13 @@
       "variants": [
         {
           "size": "دور واحد",
-          "price": 0,
+          "price": 12000,
           "available": true,
           "custom": false
         },
         {
           "size": "دورين",
-          "price": 0,
+          "price": 22000,
           "available": true,
           "custom": false
         },
@@ -406,7 +406,7 @@
       "title": "منشر غسيل فك وتركيب",
       "collection": "laundry",
       "size": "1 متر",
-      "price": 0,
+      "price": 1800,
       "short": "منشر استانلس بيتفك ويتخزن لو المساحة ضيقة.",
       "desc": "بيتفك ويتركب بسهولة، والطول بيتحدد على مقاس المكان.",
       "images": [
@@ -441,13 +441,13 @@
       "variants": [
         {
           "size": "1 متر",
-          "price": 0,
+          "price": 1800,
           "available": true,
           "custom": false
         },
         {
           "size": "1.5 متر",
-          "price": 0,
+          "price": 2500,
           "available": true,
           "custom": false
         },
@@ -464,7 +464,7 @@
       "title": "طلاء PVD",
       "collection": "pvd",
       "size": "تشطيب ذهبي",
-      "price": 0,
+      "price": 900,
       "short": "تشطيب لوني للاستانلس.",
       "desc": "النوع واللون بيتأكدوا مع الورشة قبل التصنيع، والسعر بيتحدد على حسب القطعة واللون.",
       "images": [
@@ -499,13 +499,13 @@
       "variants": [
         {
           "size": "تشطيب ذهبي",
-          "price": 0,
+          "price": 900,
           "available": true,
           "custom": false
         },
         {
           "size": "تشطيب أسود",
-          "price": 0,
+          "price": 900,
           "available": true,
           "custom": false
         },
