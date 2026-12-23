@@ -298,6 +298,19 @@ function productRow(p,idx){
   if(isEd)h+=productEditor(p);
   return h;
 }
+
+function varRows(p){
+  var vs=(p.variants||[]);
+  if(!vs.length) return '<div class="tiny" style="color:var(--ink3)">مفيش مقاسات. اضغط «أضف مقاس».</div>';
+  return vs.map(function(v,i){
+    return '<div class="row" style="gap:6px;margin-bottom:6px">'+
+      '<input class="inp" data-var="'+i+'.size" value="'+esc(v.size||'')+'" placeholder="المقاس" style="flex:2;min-width:90px">'+
+      '<input class="inp code" data-var="'+i+'.price" type="number" min="0" step="1" value="'+(Number(v.price)||0)+'" placeholder="السعر" style="flex:1;min-width:80px">'+
+      '<label class="row" style="gap:4px;font-size:11.5px"><input type="checkbox" data-var="'+i+'.available"'+(v.available!==false?' checked':'')+'> متوفر</label>'+
+      '<button class="btn btn--sm btn--d" data-vardel="'+i+'">✕</button></div>';
+  }).join('');
+}
+
 function productEditor(p){
   var cols=(st.data.collections||[]).map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===p.collection?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
   var imgs=(p.images||[]).map(function(src,i){
@@ -310,10 +323,13 @@ function productEditor(p){
       '<div><label class="lbl">المقاس الافتراضي</label><input class="inp" data-f="size" value="'+esc(p.size||'')+'"></div>'+
     '</div>'+
     '<div class="row2">'+
-      '<div><label class="lbl">السعر (بالجنيه)</label><input class="inp" data-f="price" type="number" min="0" step="1" value="'+(Number(p.price)||0)+'" placeholder="0 = السعر عند الطلب"><div class="hint">سيبها 0 لو السعر بيتحدد بعد المراجعة.</div></div>'+
+      '<div><label class="lbl">السعر الأساسي (لو مفيش مقاسات)</label><input class="inp" data-f="price" type="number" min="0" step="1" value="'+(Number(p.price)||0)+'" placeholder="0 = السعر عند الطلب"><div class="hint">سيبها 0 لو السعر بيتحدد بعد المراجعة.</div></div>'+
       '<div><label class="lbl">عنوان الخيارات</label><input class="inp" data-f="optionLabel" value="'+esc(p.optionLabel||'')+'" placeholder="المقاس (سنتيمتر)"></div>'+
     '</div>'+
-    '<div><label class="lbl">الخيارات (افصل بينها بفاصلة)</label><input class="inp" data-f="options" value="'+esc((p.options||[]).join('، '))+'"></div>'+
+    '<div><label class="lbl">المقاسات والأسعار</label>'+
+      '<div id="varWrap">'+varRows(p)+'</div>'+
+      '<button class="btn btn--sm" data-addvar="'+esc(p.id)+'" style="margin-top:6px">+ أضف مقاس</button>'+
+      '<div class="hint">كل مقاس بسعره. سيب السعر 0 لو المقاس ده بيتحدد مع الورشة. أي مقاس مقفول بيظهر «خلص».</div></div>'+
     '<div><label class="lbl">سطر قصير تحت الاسم</label><input class="inp" data-f="short" value="'+esc(p.short||'')+'"></div>'+
     '<div><label class="lbl">الوصف</label><textarea class="inp" data-f="desc">'+esc(p.desc||'')+'</textarea></div>'+
     '<div><label class="lbl">المواصفات (كل سطر: الاسم | القيمة)</label><textarea class="inp" data-f="specs" style="min-height:96px">'+esc((p.specs||[]).map(function(s){return s.label+' | '+s.value;}).join('\n'))+'</textarea></div>'+
@@ -538,7 +554,17 @@ function orderRow(o){
     '<span style="display:block;font-size:11.5px;color:var(--ink3)">'+esc(sum).slice(0,90)+'</span></div>'+
     '<button class="btn btn--sm" data-oid="'+esc(o.id)+'">'+(open?'إغلاق':'تفاصيل')+'</button></div>';
   if(open){
-    var notes=(items.map(function(it){return '<div class="tiny">'+esc(it.title)+(it.size?' · '+esc(it.size):'')+' × '+(it.qty||1)+' — '+money(it.price)+'</div>';}).join(''))||'<div class="tiny">مفيش أصناف مسجلة</div>';
+    var notes=(items.map(function(it){
+      var h='<div class="tiny">'+esc(it.title)+(it.size?' · '+esc(it.size):'')+' — الكمية '+(it.qty||1)+' — '+money(it.price)+'</div>';
+      if(it.details){
+        var dt=it.details;
+        h+='<div class="tiny" style="background:#fbf7ec;border:1px dashed var(--gold-line);border-radius:8px;padding:6px 8px;margin:2px 0 6px">'+
+          'مكان التركيب: '+esc(dt.place||'-')+'<br>'+
+          'الأبعاد: '+esc((dt.w||'؟')+' × '+(dt.h||'؟')+(dt.d?' × '+dt.d:'')+' سم')+'<br>'+
+          'اللون: '+esc(dt.color||'-')+'</div>';
+      }
+      return h;
+    }).join(''))||'<div class="tiny">مفيش أصناف مسجلة</div>';
     h+='<div class="editor">'+notes+'<div class="sep"></div>'+
       '<div class="tiny">العنوان: '+esc(o.address||'')+(o.area?' — '+esc(o.area):'')+(o.governorate?' — '+esc(o.governorate):'')+'</div>'+
       (o.note?'<div class="tiny">ملاحظة العميل: '+esc(o.note)+'</div>':'')+
@@ -663,6 +689,17 @@ document.addEventListener('click',function(e){
     st.data.products.push({id:nid,title:'منتج جديد',collection:(st.data.collections[0]||{}).id||'',size:'',price:0,short:'',desc:'',images:[],optionLabel:'المقاس',options:[],specs:[],tags:[],featured:false,hidden:true,order:(st.data.products.length+1)});
     st.editing=nid;renderProducts();bar();return;
   }
+  if((b=e.target.closest('[data-addvar]'))){
+    var pp0=(st.data.products||[]).filter(function(x){return x.id===st.editing;})[0];
+    if(pp0){pp0.variants=pp0.variants||[];pp0.variants.push({size:'',price:0,available:true,custom:false});renderProducts();bar();}
+    return;
+  }
+  if((b=e.target.closest('[data-vardel]'))){
+    var pp1=(st.data.products||[]).filter(function(x){return x.id===st.editing;})[0];
+    var vi=Number(b.getAttribute('data-vardel'));
+    if(pp1&&pp1.variants){pp1.variants.splice(vi,1);renderProducts();bar();}
+    return;
+  }
   if((b=e.target.closest('[data-imgup]'))){
     var id2=b.getAttribute('data-imgup'),inp=$('#pimg-'+id2);
     if(!inp||!inp.files||!inp.files[0]){setStatus('err','اختار صورة الأول');return;}
@@ -764,6 +801,17 @@ document.addEventListener('input',function(e){
   if(el.matches('[data-pm]')&&st.data){
     var parts=el.getAttribute('data-pm').split('.'),pm=(st.data.brand.paymentMethods||[])[Number(parts[0])];
     if(pm){ pm[parts[1]]= parts[1]==='enabled' ? (el.value==='1') : el.value; bar(); }
+    return;
+  }
+  if(el.matches('[data-var]')&&st.editing&&st.data){
+    var pp=(st.data.products||[]).filter(function(x){return x.id===st.editing;})[0];
+    if(pp){
+      var vp=el.getAttribute('data-var').split('.'),vv=(pp.variants||[])[Number(vp[0])];
+      if(vv){
+        vv[vp[1]]= vp[1]==='available' ? el.checked : (vp[1]==='price' ? (Number(el.value)||0) : el.value);
+        bar();
+      }
+    }
     return;
   }
   if(el.id==='orderSearch'){st.q=el.value;renderOrders();$('#orderSearch').focus();return;}
