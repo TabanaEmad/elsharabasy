@@ -498,12 +498,30 @@
   }
 
   /* ---------- order (checkout) ---------- */
+  function payMethods() {
+    var m = D.brand.paymentMethods;
+    if (m && m.length) return m;
+    return (D.brand.payments || []).map(function (n, i) { return { id: 'm' + i, name: n, kind: 'manual', enabled: true, number: '' }; });
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
   function viewOrder() {
     if (!cart.length) return '<div class="wrap"><div class="empty" style="padding:60px 12px"><b>السلة فاضية</b>ضيف قطعة الأول.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">شوف القطع</a></div></div></div>';
-    var govs = ['القاهرة', 'الجيزة', 'المنوفية', 'الإسكندرية', 'الشرقية', 'الدقهلية', 'الغربية', 'القليوبية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'برج العرب'];
+    var govs = ['القاهرة', 'الجيزة', 'المنوفية', 'الإسكندرية', 'الشرقية', 'الدقهلية', 'الغربية', 'القليوبية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح'];
     var govOpts = govs.map(function (g) { return '<option' + (customer.gov === g ? ' selected' : '') + '>' + g + '</option>'; }).join('');
-    var pays = (D.brand.payments || []).map(function (p, i) {
-      return '<label class="payopt' + (i === 0 ? ' on' : '') + '"><input type="radio" name="pay" value="' + esc(p) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(p) + '</label>';
+    var methods = payMethods();
+    var pays = methods.map(function (m, i) {
+      var dis = m.enabled === false;
+      var on = !dis && methods.filter(function (x) { return x.enabled !== false; })[0] === m;
+      return '<label class="payopt' + (on ? ' on' : '') + (dis ? ' payopt--off' : '') + '">' +
+        '<input type="radio" name="pay" value="' + esc(m.id) + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' +
+        '<span>' + esc(m.name) + '</span>' + (dis ? ' <span class="pilloff">لسه مش متاحة</span>' : '') + '</label>';
     }).join('');
     return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><a href="#/cart">السلة</a><span>/</span><span>الطلب</span></div>' +
       '<h1 style="font-size:24px;margin:6px 0 4px">إرسال الطلب للمراجعة</h1>' +
@@ -521,7 +539,10 @@
           '<div><label class="lbl" for="fAddr">العنوان بالتفصيل</label><textarea class="inp" id="fAddr" name="address" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور">' + esc(customer.address || '') + '</textarea></div>' +
           '<div><label class="lbl" for="fNote">ملاحظات للورشة</label><textarea class="inp" id="fNote" name="note" placeholder="المقاسات، المكان، أي تفاصيل تحب الورشة تعرفها"></textarea></div>' +
           '<div><span class="lbl">طريقة الدفع</span><div class="payopts" id="payWrap">' + pays + '</div>' +
-            '<div class="hint">' + esc(D.brand.paymentNote || '') + '</div></div>' +
+            '<div class="payinfo" id="payInfo"></div></div>' +
+          '<div id="proofBox" hidden><span class="lbl">إثبات التحويل (اختياري)</span>' +
+            '<input class="inp" type="file" id="proofFile" accept="image/*,application/pdf" style="padding:9px">' +
+            '<div class="hint">صورة أو PDF لإيصال التحويل. بتوصل للورشة بس.</div></div>' +
           '<div id="formErr"></div>' +
           '<button class="btn btn--primary btn--block" type="submit" id="submitBtn">إرسال الطلب للمراجعة</button>' +
           '<div class="tiny muted center">مفيش دفع أونلاين. الطلب مايتنفذش قبل ما الورشة تراجع وتأكد.</div>' +
@@ -534,18 +555,48 @@
         '</div></div></div>';
   }
 
+  function payInfoText(m) {
+    if (!m) return '';
+    if (m.kind === 'card') return 'الدفع بالبطاقة لسه مش متاح. اختار فودافون كاش أو إنستاباي.';
+    var t = '';
+    if (m.number) t += 'رقم التحويل: <b style="direction:ltr;display:inline-block">' + esc(m.number) + '</b>. ';
+    else t += 'رقم التحويل بيتأكد مع الورشة قبل التحويل. ';
+    t += 'حوّل المبلغ وارفع صورة الإيصال هنا، والورشة تراجعه وتأكد الطلب.';
+    return t;
+  }
+
   function bindOrder() {
     var form = $('#orderForm'); if (!form) return;
+    var methods = payMethods();
+    function selMethod() {
+      var el = form.querySelector('input[name=pay]:checked');
+      var id = el ? el.value : '';
+      return methods.filter(function (m) { return m.id === id; })[0] || null;
+    }
+    function paintPay() {
+      var m = selMethod();
+      var info = $('#payInfo'), proof = $('#proofBox');
+      if (info) info.innerHTML = m ? payInfoText(m) : '';
+      if (proof) proof.hidden = !(m && m.kind !== 'card');
+    }
     $$('#payWrap .payopt').forEach(function (l) {
       l.addEventListener('click', function () {
-        $$('#payWrap .payopt').forEach(function (x) { x.classList.remove('on'); });
-        l.classList.add('on');
+        var inp = l.querySelector('input');
+        if (inp && !inp.disabled) {
+          $$('#payWrap .payopt').forEach(function (x) { x.classList.remove('on'); });
+          l.classList.add('on');
+          inp.checked = true;
+          paintPay();
+        }
       });
     });
+    paintPay();
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var err = $('#formErr'), btn = $('#submitBtn');
       err.innerHTML = '';
+      var m = selMethod();
       var v = {
         name: form.name.value.trim(),
         phone: form.phone.value.replace(/[^\d]/g, ''),
@@ -553,7 +604,7 @@
         area: form.area.value.trim(),
         address: form.address.value.trim(),
         note: form.note.value.trim(),
-        pay: (form.querySelector('input[name=pay]:checked') || {}).value || ''
+        pay: m ? m.name : ''
       };
       var bad = [];
       if (v.name.length < 3) bad.push(['name', 'اكتب اسمك']);
@@ -570,25 +621,46 @@
       writeLS(CUSTOMER_KEY, customer);
       var items = cart.map(function (l) { return { title: l.title, size: l.size, qty: l.qty, price: l.price }; });
       var code = newCode();
+      var orderId = uuid();
       btn.disabled = true; btn.textContent = 'بيبعت…';
       var s = sb();
       if (!s) return finishOffline(code, v, items);
-      var order = {
-        code: code, customer_name: v.name, phone: v.phone, governorate: v.gov, area: v.area,
-        address: v.address, note: v.note, payment: v.pay, total: cartTotal(), status: 'new'
-      };
-      fetch(s.url + '/rest/v1/orders', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=representation' }, sbHeaders()), body: JSON.stringify(order) })
-        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-        .then(function (rows) {
-          var id = (rows && rows[0] && rows[0].id) || null;
-          if (!id) return finish(code, v, items);
-          var rowsItems = items.map(function (it) { return { order_id: id, title: it.title, size: it.size, qty: it.qty, price: it.price }; });
-          return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: sbHeaders(), body: JSON.stringify(rowsItems) })
-            .then(function () { finish(code, v, items); })
-            .catch(function () { finish(code, v, items); });
-        })
-        .catch(function () { finishOffline(code, v, items); });
+      var proofFile = ($('#proofFile') && $('#proofFile').files) ? $('#proofFile').files[0] : null;
+
+      var proofPath = '';
+      var chain = Promise.resolve('');
+      if (proofFile) {
+        chain = uploadProof(s, proofFile, code).then(function (p) { return p; }).catch(function () { return ''; });
+      }
+      chain.then(function (p) {
+        proofPath = p || '';
+        var order = {
+          id: orderId, code: code, customer_name: v.name, phone: v.phone, governorate: v.gov,
+          area: v.area, address: v.address, note: v.note, payment: v.pay, total: cartTotal(),
+          status: 'new', proof_path: proofPath
+        };
+        return fetch(s.url + '/rest/v1/orders', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(order) });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        if (!items.length) return null;
+        var rows = items.map(function (it) { return { order_id: orderId, title: it.title, size: it.size, qty: it.qty, price: it.price }; });
+        return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(rows) });
+      }).then(function () {
+        finish(code, v, items);
+      }).catch(function () {
+        finishOffline(code, v, items);
+      });
     });
+
+    function uploadProof(s, file, code) {
+      var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+      var path = code + '/' + Date.now().toString(36) + '.' + ext;
+      return fetch(s.url + '/storage/v1/object/receipts/' + path, {
+        method: 'POST',
+        headers: { 'apikey': s.key, 'Authorization': 'Bearer ' + s.key, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+        body: file
+      }).then(function (r) { return r.ok ? path : ''; });
+    }
 
     function finishOffline(code, v, items) {
       var txt = waOrderText(code, v.name, items);

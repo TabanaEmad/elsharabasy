@@ -260,3 +260,8 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 .errbox{background:#fdeee7;border:1px solid #f4d3c8;color:var(--red);border-radius:12px;padding:11px 13px;font-size:13px}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;font-weight:800;letter-spacing:2px;background:var(--line2);border-radius:10px;padding:6px 12px;display:inline-block;direction:ltr}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.payopt--off{opacity:.62;cursor:not-allowed;background:#f4f1ea}
+.payopt--off input{cursor:not-allowed}
+.pilloff{font-size:10.5px;font-weight:700;color:var(--amber);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:999px;padding:2px 8px;margin-inline-start:auto}
+.payinfo{margin-top:9px;font-size:12.5px;color:var(--ink2);background:var(--steel-soft);border:1px solid #dde3e3;border-radius:10px;padding:9px 11px;line-height:1.7}
