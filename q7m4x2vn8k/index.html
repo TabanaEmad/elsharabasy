@@ -90,6 +90,7 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
   <div class="top__side">
     <a class="btn btn--sm" id="viewSite" href="../" target="_blank" rel="noopener">الموقع</a>
     <button class="btn btn--sm" id="reloadBtn" title="تحديث البيانات">تحديث</button>
+    <button class="btn btn--sm" id="keyBtn" title="مفتاح النشر">المفتاح</button>
   </div>
 </div>
 <div class="status" id="status" data-s="idle"><span class="status__d"></span><span id="statusText">جاهز</span></div>
@@ -101,9 +102,10 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
       <h3>دخول الإدارة</h3>
       <p>الصق مفتاح النشر مرة واحدة على الجهاز ده. المفتاح بيتخزن على متصفحك انت بس، ومش بيتبعت لأي حد.</p>
       <div>
-        <label class="lbl" for="keyInput">مفتاح النشر</label>
-        <input class="inp" id="keyInput" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
-        <div class="hint">لو المفتاح مش معاك، كلّم الورشة.</div>
+        <label class="lbl" for="keyInput" style="font-size:14px">مفتاح النشر</label>
+        <input class="inp" id="keyInput" type="password" autocomplete="off" placeholder="الصق المفتاح هنا" style="min-height:50px;font-size:16px">
+        <div class="hint" style="margin-top:6px">ده نفس المفتاح الطويل اللي استخدمته في إدارة المنيو (حروف وأرقام إنجليزي). بيتحط مرة واحدة بس على كل جهاز.</div>
+        <div class="hint" style="margin-top:4px">لو المفتاح مش معاك، كلّم الورشة.</div>
       </div>
       <button class="btn btn--p" id="keySave">دخول</button>
       <div id="gateMsg"></div>
@@ -216,7 +218,7 @@ function load(){
     setStatus('ok','البيانات محدّثة · '+(d.updated||''));
     renderTab();bar();
   }).catch(function(e){
-    if(e.status===401){$('#gate').hidden=false;$('#app').hidden=true;}
+    if(e.status===401){$('#gate').hidden=false;$('#app').hidden=true;var gm=$('#gateMsg');if(gm)gm.innerHTML='<div class="bad">'+esc(e.message||'المفتاح مرفوض')+'</div>';}
     setStatus('err',e.message||'مشكلة في التحميل');bar();
   });
 }
@@ -461,8 +463,10 @@ function renderSettings(){
     '<div><label class="lbl">المفتاح العام (anon)</label><textarea class="inp code" data-path="settings.supabaseAnon" style="min-height:70px">'+esc(s.supabaseAnon||'')+'</textarea></div>'+
     '<div><label class="lbl">ملاحظة صفحة متابعة الطلب</label><input class="inp" data-path="settings.trackNote" value="'+esc(s.trackNote||'')+'"></div>'+
     '</div>'+
-    '<div class="card"><h3>الجهاز</h3><p>المفتاح اللي بتستخدمه محفوظ على المتصفح ده بس.</p>'+
-    '<div class="row"><button class="btn btn--sm" id="changeKey">تغيير المفتاح</button>'+
+    '<div class="card"><h3>مفتاح النشر</h3><p>المفتاح اللي بتستخدمه محفوظ على المتصفح ده بس. تقدر تغيّره من هنا في أي وقت.</p>'+
+    '<div><label class="lbl">مفتاح النشر</label><input class="inp" id="keyInline" type="password" autocomplete="off" placeholder="الصق مفتاح جديد هنا"></div>'+
+    '<div class="row"><button class="btn btn--sm btn--p" id="keyInlineSave">حفظ المفتاح</button>'+
+    '<button class="btn btn--sm" id="changeKey">فتح خانة الدخول</button>'+
     '<button class="btn btn--sm btn--d" id="forgetKey">مسح المفتاح من الجهاز</button></div>'+
     '<div class="row"><button class="btn btn--sm" id="sbSignOut">تسجيل خروج الطلبات</button></div></div>';
 }
@@ -742,7 +746,13 @@ document.addEventListener('click',function(e){
     if(v.length<20){$('#gateMsg').innerHTML='<div class="bad">المفتاح قصير أو مش مظبوط. الصقه كامل.</div>';return;}
     key=v;lset(K_KEY,key);load();return;
   }
-  if((b=e.target.closest('#changeKey'))){$('#gate').hidden=false;$('#keyInput').value='';$('#gateMsg').innerHTML='';return;}
+  if((b=e.target.closest('#keyBtn'))){$('#gate').hidden=false;$('#app').hidden=true;$('#keyInput').value='';$('#gateMsg').innerHTML='<div class="warn">الصق مفتاح النشر واضغط «دخول».</div>';$('#keyInput').focus();return;}
+  if((b=e.target.closest('#keyInlineSave'))){
+    var nk=($('#keyInline')||{}).value.trim();
+    if(nk.length<20){setStatus('err','المفتاح قصير أو مش مظبوط');return;}
+    key=nk;lset(K_KEY,key);load();return;
+  }
+  if((b=e.target.closest('#changeKey'))){$('#gate').hidden=false;$('#app').hidden=true;$('#keyInput').value='';$('#gateMsg').innerHTML='';return;}
   if((b=e.target.closest('#forgetKey'))){if(confirm('تمسح المفتاح من الجهاز ده؟')){try{localStorage.removeItem(K_KEY);}catch(err){}key='';location.reload();}return;}
   if((b=e.target.closest('#sbLogin'))){
     var em=($('#sbEmail')||{}).value.trim(),pw=($('#sbPass')||{}).value;
