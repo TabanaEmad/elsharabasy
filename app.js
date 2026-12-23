@@ -27,6 +27,12 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return (Number(n) || 0).toLocaleString('ar-EG'); }
   function money(n) { return Number(n) > 0 ? num(n) + ' ' + (D.settings.currency || 'ج.م') : 'السعر عند الطلب'; }
+  function dayLabel(v) {
+    if (!v) return '';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+  }
   function img(p) { return p ? String(p) : 'img/steel-plate-400.webp'; }
 
   /* ---------- data helpers ---------- */
@@ -481,7 +487,12 @@
           if (!o || !o.code) { if (chip) chip.textContent = '—'; return; }
           var st = STATUS[o.status] || STATUS.new;
           if (chip) { chip.className = 'chip ' + st.c; chip.textContent = st.t; }
-          if (msg) msg.textContent = st.d;
+          if (msg) {
+            var op = Number(o.offer_price || 0);
+            if (o.offer_status === 'pending' && op > 0) msg.textContent = 'الورشة حددت سعر طلبك: ' + money(op) + ' — افتح التفاصيل عشان توافق.';
+            else if (o.offer_status === 'accepted' && op > 0) msg.textContent = 'وافقت على السعر: ' + money(op);
+            else msg.textContent = st.d;
+          }
         })
         .catch(function () { if (chip) chip.textContent = '—'; });
     });
@@ -868,7 +879,9 @@
     preparing: { t: 'بيتجهز', c: 'chip--prep', d: 'الورشة بتراجع المقاس والتصنيع بدأ' },
     ready: { t: 'جاهز', c: 'chip--ready', d: 'القطعة جاهزة للتسليم' },
     delivered: { t: 'اتسلّم', c: 'chip--done', d: 'اتسلّم — شكرًا لتعاملك معانا' },
-    canceled: { t: 'ملغي', c: 'chip--cancel', d: 'الطلب اتلغي' }
+    canceled: { t: 'ملغي', c: 'chip--cancel', d: 'الطلب اتلغي' },
+    price_pending: { t: 'بانتظار موافقة السعر', c: 'chip--prep', d: 'الورشة حددت سعر طلبك ومستنية موافقتك' },
+    price_rejected: { t: 'مش موافق على السعر', c: 'chip--cancel', d: 'الورشة هتتواصل معاك بسعر تاني' }
   };
 
   function bindTrack() {
@@ -887,13 +900,13 @@
         .then(function (res) {
           var o = res && (res.order || (Array.isArray(res) ? res[0] : res));
           if (!o || !o.code) { out.innerHTML = '<div class="errbox">مفيش طلب بالرقم ده. اتأكد من رقم الطلب وآخر ٤ أرقام.</div>'; return; }
-          out.innerHTML = trackCard(o);
+          out.innerHTML = trackCard(o, last4);
         })
         .catch(function () { out.innerHTML = '<div class="errbox">مش قادرين نجيب الطلب دلوقتي. جرّب تاني أو كلّم الورشة على ' + esc(D.brand.phone) + '.</div>'; });
     });
   }
 
-  function trackCard(o) {
+  function trackCard(o, last4) {
     var st = STATUS[o.status] || STATUS.new;
     var order = ['new', 'preparing', 'ready', 'delivered'];
     var idx = order.indexOf(o.status);
@@ -905,13 +918,72 @@
       var cls = i < idx ? 'on' : (i === idx ? 'now' : '');
       return '<li class="' + cls + '"><span class="pt"></span><div><b>' + s2.t + '</b><span>' + s2.d + '</span></div></li>';
     }).join('');
+    var stt = o.offer_status || 'none', op = Number(o.offer_price || 0), offer = '';
+    if (stt === 'pending' && op > 0) {
+      offer = '<div class="card pad" style="margin-top:12px;border:1px solid var(--gold-line);background:#fffaf0">' +
+        '<div class="tiny muted">سعر طلبك بعد المراجعة</div>' +
+        '<div style="font-size:28px;font-weight:800;margin:4px 0">' + money(op) + '</div>' +
+        '<p class="tiny muted">الورشة حددت السعر ده لطلبك. لازم توافق عليه قبل ما نبدأ التصنيع.</p>' +
+        '<div class="row" style="gap:8px;margin-top:10px">' +
+        '<button class="btn btn--p" data-offer="yes" data-oc="' + esc(o.code) + '" data-ol4="' + esc(last4 || '') + '">موافق على السعر</button>' +
+        '<button class="btn" data-offer="no" data-oc="' + esc(o.code) + '" data-ol4="' + esc(last4 || '') + '">مش موافق</button>' +
+        '</div><div class="tiny" data-offermsg style="margin-top:8px;color:var(--ink2)"></div></div>';
+    } else if (stt === 'accepted' && op > 0) {
+      offer = '<div class="notice" style="margin-top:12px">وافقت على السعر: <b>' + money(op) + '</b>' +
+        (o.offer_answered_at ? ' · ' + esc(dayLabel(o.offer_answered_at)) : '') + '</div>';
+    } else if (stt === 'rejected' && op > 0) {
+      offer = '<div class="errbox" style="margin-top:12px">مش موافق على السعر (' + money(op) + '). الورشة هتتواصل معاك بسعر تاني.</div>';
+    }
+    var showTimeline = (o.status !== 'canceled' && o.status !== 'price_pending' && o.status !== 'price_rejected');
     return '<div class="card pad"><div class="between"><div><div class="tiny muted">رقم الطلب</div><div class="code">' + esc(o.code) + '</div></div>' +
       '<span class="chip ' + st.c + '">' + st.t + '</span></div>' +
       '<div style="margin-top:12px">' + items + '</div>' +
-      (o.status === 'canceled' ? '<div class="errbox" style="margin-top:10px">الطلب ملغي.</div>' : '<ul class="timeline" style="margin-top:12px">' + tl + '</ul>') +
+      (stt === 'accepted' && op > 0 ? '<div class="sumline" style="margin-top:8px"><span>الإجمالي المتفق عليه</span><b>' + money(op) + '</b></div>' : '') +
+      offer +
+      (o.status === 'canceled' ? '<div class="errbox" style="margin-top:10px">الطلب ملغي.</div>' : (showTimeline ? '<ul class="timeline" style="margin-top:12px">' + tl + '</ul>' : '')) +
       (o.admin_note ? '<div class="notice" style="margin-top:12px">' + esc(o.admin_note) + '</div>' : '') +
       '</div>';
   }
+
+  /* ---------- الموافقة على السعر ---------- */
+  function refreshTrack(code, l4) {
+    var s = sb(); if (!s) return;
+    fetch(s.url + '/rest/v1/rpc/track_order', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_code: code, p_last4: l4 }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        var o = res && (res.order || (Array.isArray(res) ? res[0] : res));
+        var out = document.getElementById('trackOut');
+        if (o && o.code && out) { out.innerHTML = trackCard(o, l4); } else { render(); }
+      })
+      .catch(function () { render(); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-offer]') : null;
+    if (!b) return;
+    e.preventDefault();
+    var card = b.closest('.card');
+    var msg = card ? card.querySelector('[data-offermsg]') : null;
+    var code = b.getAttribute('data-oc'), l4 = b.getAttribute('data-ol4');
+    var yes = b.getAttribute('data-offer') === 'yes';
+    var s = sb();
+    if (!s) { if (msg) msg.textContent = 'مش متاح دلوقتي. كلّم الورشة على ' + D.brand.phone + '.'; return; }
+    if (!l4) { if (msg) msg.textContent = 'افتح الطلب من «طلباتي» عشان تسجل موافقتك.'; return; }
+    if (msg) msg.textContent = 'بيبعت…';
+    b.disabled = true;
+    fetch(s.url + '/rest/v1/rpc/answer_offer', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_code: code, p_last4: l4, p_accept: yes }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          if (msg) msg.textContent = yes ? 'اتسجلت موافقتك ✓' : 'اتسجل ردك. الورشة هتتواصل معاك.';
+          setTimeout(function () { refreshTrack(code, l4); }, 800);
+        } else {
+          if (msg) msg.textContent = (j && j.error === 'no_pending_offer') ? 'السعر ده اتسجل قبل كده.' : 'مقدرناش نسجل ردك. جرّب تاني أو كلّم الورشة.';
+          b.disabled = false;
+        }
+      })
+      .catch(function () { if (msg) msg.textContent = 'مشكلة في الاتصال. جرّب تاني.'; b.disabled = false; });
+  });
 
   /* ---------- start ---------- */
   function remoteData(local) {

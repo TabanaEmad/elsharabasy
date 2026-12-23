@@ -161,7 +161,7 @@ var SB_URL='https://dlsvxkcqdqdjtgjwvzzr.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsc3Z4a2NxZHFkanRnand2enpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzMzOTIsImV4cCI6MjExMzYwOTM5Mn0.mlZBpfXj22GnWeBkb1w-DO_uq88mJ9GwjpwqIocNyuQ';
 var IMG_BUCKET='site-img';
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-var STATUSES=[['new','جديد'],['preparing','بيتجهز'],['ready','جاهز'],['delivered','اتسلّم'],['canceled','ملغي']];
+var STATUSES=[['new','جديد'],['preparing','بيتجهز'],['ready','جاهز'],['delivered','اتسلّم'],['canceled','ملغي'],['price_pending','بانتظار موافقة السعر'],['price_rejected','العميل رفض السعر']];
 
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -550,7 +550,7 @@ function loadOrders(){
   }).catch(function(e){setStatus('err',e.message||'الطلبات ماجتش');renderOrders();});
 }
 function ordersOf(status){return st.orders.filter(function(o){return status==='all'||o.status===status;});}
-function statusPill(s){var m={new:'جديد',preparing:'بيتجهز',ready:'جاهز',delivered:'اتسلّم',canceled:'ملغي'};return '<span class="pill pill--'+s+'">'+(m[s]||s)+'</span>';}
+function statusPill(s){var m={new:'جديد',preparing:'بيتجهز',ready:'جاهز',delivered:'اتسلّم',canceled:'ملغي',price_pending:'بانتظار موافقة السعر',price_rejected:'العميل رفض السعر'};return '<span class="pill pill--'+s+'">'+(m[s]||s)+'</span>';}
 
 function renderOrders(){
   var host=$('#tab-orders');
@@ -610,6 +610,7 @@ function orderRow(o){
       (o.payment?'<div class="tiny">الدفع: '+esc(o.payment)+'</div>':'')+
       '<div class="row" style="gap:6px"><a class="btn btn--sm" href="tel:'+esc(o.phone||'')+'">اتصال</a>'+
       '<a class="btn btn--sm" href="https://wa.me/2'+esc(String(o.phone||'').replace(/^0/,''))+'" target="_blank" rel="noopener">واتساب</a></div>'+
+      '<div><label class="lbl">السعر والموافقة</label>'+offerBox(o)+'</div>'+
       '<div><label class="lbl">حالة الطلب</label><div class="row" style="gap:6px">'+
         STATUSES.map(function(x){return '<button class="btn btn--sm '+(o.status===x[0]?'btn--p':'')+'" data-setstatus="'+esc(o.id)+'" data-s="'+x[0]+'">'+x[1]+'</button>';}).join('')+
       '</div></div>'+
@@ -621,7 +622,67 @@ function orderRow(o){
   return h;
 }
 
+function statusLabel(s){var m={new:'جديد',preparing:'بيتجهز',ready:'جاهز',delivered:'اتسلّم',canceled:'ملغي',price_pending:'بانتظار موافقة السعر',price_rejected:'العميل رفض السعر'};return m[s]||s;}
+function waOfferLink(o){
+  var phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'');
+  var price=Number(o.offer_price||0);
+  var link='https://tabanaemad.github.io/elsharabasy/#/track?code='+encodeURIComponent(o.code||'');
+  var msg='أهلاً '+(o.customer_name||'')+'، طلبك '+(o.code||'')+' من الشرشابي.'+
+    (price>0?' السعر النهائي '+price.toLocaleString('ar-EG')+' ج.م.':' السعر بيتحدد بعد المراجعة.')+
+    ' تابع طلبك ووافق على السعر من هنا: '+link;
+  return 'https://wa.me/2'+phone+'?text='+encodeURIComponent(msg);
+}
+function offerBox(o){
+  var stt=o.offer_status||'none', price=Number(o.offer_price||0), wa=waOfferLink(o), h='';
+  if(stt==='pending'){
+    h+='<div class="notice" style="background:#fff7e6;border:1px solid var(--gold-line)">مستني موافقة العميل على السعر: <b>'+money(price)+'</b>'+
+      (o.offer_sent_at?' · اتبعت '+arDate(o.offer_sent_at):'')+'</div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><a class="btn btn--sm btn--p" href="'+esc(wa)+'" target="_blank" rel="noopener">ابعت السعر واتساب</a>'+
+      '<a class="btn btn--sm" href="tel:'+esc(o.phone||'')+'">اتصال</a></div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><input class="inp" id="offer-'+esc(o.id)+'" type="number" inputmode="numeric" placeholder="تعديل السعر" value="'+(price||'')+'">'+
+      '<button class="btn btn--sm" data-sendoffer="'+esc(o.id)+'">حدّث السعر وابعته تاني</button></div>';
+  } else if(stt==='accepted'){
+    h+='<div class="notice" style="background:#e7f2ea;border:1px solid #bfd9c6">العميل وافق على السعر: <b>'+money(price)+'</b>'+
+      (o.offer_answered_at?' · '+arDate(o.offer_answered_at):'')+'</div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><a class="btn btn--sm" href="'+esc(wa)+'" target="_blank" rel="noopener">واتساب</a></div>';
+  } else if(stt==='rejected'){
+    h+='<div class="notice" style="background:#fdeee7;border:1px solid #f2c9b8">العميل رفض السعر: <b>'+money(price)+'</b>'+
+      (o.offer_answered_at?' · '+arDate(o.offer_answered_at):'')+'</div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><input class="inp" id="offer-'+esc(o.id)+'" type="number" inputmode="numeric" placeholder="سعر جديد" value="'+(price||'')+'">'+
+      '<button class="btn btn--sm btn--p" data-sendoffer="'+esc(o.id)+'">ابعت سعر تاني</button></div>';
+  } else {
+    h+='<div class="tiny">لو الطلب فيه مقاس على مزاجك أو السعر مش ظاهر، اكتب السعر هنا وابعته للعميل. لازم يوافق قبل التصنيع.</div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><input class="inp" id="offer-'+esc(o.id)+'" type="number" inputmode="numeric" placeholder="السعر بالجنيه" value="'+(price||'')+'">'+
+      '<button class="btn btn--sm btn--p" data-sendoffer="'+esc(o.id)+'">ابعت السعر للعميل</button></div>';
+  }
+  return h;
+}
+function sendOffer(id){
+  var o=st.orders.filter(function(x){return x.id===id;})[0]; if(!o)return;
+  var raw=($('#offer-'+id)||{}).value||'';
+  var v=Number(String(raw).replace(/[^0-9.]/g,''));
+  if(!(v>0)){setStatus('err','اكتب سعر أكبر من صفر.');return;}
+  setStatus('busy','بيبعت السعر…');
+  var now=new Date().toISOString();
+  var body={offer_price:v,offer_status:'pending',offer_sent_at:now,offer_answered_at:null,status:'price_pending',updated_at:now};
+  sbApi('/rest/v1/orders?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(body)})
+    .then(function(){
+      st.orders=st.orders.map(function(x){return x.id===id?Object.assign({},x,body):x;});
+      st.orderOpen=id;
+      setStatus('ok','السعر اتبعت — مستني موافقة العميل');
+      renderOrders();
+    }).catch(function(e){setStatus('err',e.message||'السعر مابعتش');});
+}
 function setOrderStatus(id,status){
+  var cur=st.orders.filter(function(x){return x.id===id;})[0]||{};
+  var gate=['preparing','ready','delivered'];
+  if(gate.indexOf(status)>=0&&cur.offer_status==='pending'){
+    setStatus('err','العميل لسه ماوافقش على السعر ('+money(cur.offer_price)+'). ابعتهوله واستنى موافقته الأول.');
+    return;
+  }
+  if(gate.indexOf(status)>=0&&cur.offer_status==='rejected'){
+    if(!window.confirm('العميل رفض السعر. متأكد إنك عايز تحوّل الطلب لـ«'+statusLabel(status)+'»؟'))return;
+  }
   setStatus('busy','بيحدّث الحالة…');
   sbApi('/rest/v1/orders?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({status:status,updated_at:new Date().toISOString()})})
     .then(function(){st.orders=st.orders.map(function(o){return o.id===id?Object.assign({},o,{status:status}):o;});setStatus('ok','الحالة اتحدثت ✓');renderOrders();})
@@ -807,6 +868,7 @@ document.addEventListener('click',function(e){
   if((b=e.target.closest('#sbSignOut'))){sessClear();st.orders=[];setStatus('ok','اتسجل خروج الطلبات');if(st.tab==='orders')renderOrders();return;}
   if((b=e.target.closest('#accSignOut'))){sessClear();st.ready=false;st.data=null;showGate();setStatus('idle','اتسجل خروج');return;}
   if((b=e.target.closest('[data-of]'))){st.filter=b.getAttribute('data-of');renderOrders();return;}
+  if((b=e.target.closest('[data-sendoffer]'))){sendOffer(b.getAttribute('data-sendoffer'));return;}
   if((b=e.target.closest('#ordersReload'))){loadOrders();return;}
   if((b=e.target.closest('#quickAdd'))){openQuickAdd();return;}
   if((b=e.target.closest('#qaX'))){$('#sheetHost').innerHTML='';return;}
