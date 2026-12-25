@@ -1,7 +1,37 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الشرشابي</title><link rel="icon" href="/elsharabasy/favicon.svg" type="image/svg+xml">
-<meta http-equiv="refresh" content="0;url=/elsharabasy/">
-</head><body style="font-family:Tahoma,sans-serif;text-align:center;padding:40px">
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشرشابي</title>
+<link rel="icon" href="/elsharabasy/favicon.svg" type="image/svg+xml">
+<script>
+/* GitHub Pages مابيعرفش مسارات الموقع، فبنحوّل أي لينك مباشر (زي /product/salon-table)
+   لمسار التطبيق نفسه (#/p/salon-table) قبل ما الصفحة تتحمّل. */
+(function () {
+  var BASE = '/elsharabasy';
+  var path = location.pathname || '';
+  if (path.indexOf(BASE) === 0) path = path.slice(BASE.length);
+  path = path.replace(/^\/+|\/+$/g, '');
+  var seg = path ? path.split('/') : [];
+  var alias = { product: 'p', products: 'p', collection: 'c', collections: 'c', item: 'p' };
+  var plain = ['cart', 'order', 'track', 'myorders', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search'];
+  var hash = '#/';
+  if (seg.length >= 2 && alias[seg[0]]) {
+    hash = '#/' + alias[seg[0]] + '/' + encodeURIComponent(seg[1]);
+  } else if (seg.length === 1 && plain.indexOf(seg[0]) >= 0) {
+    hash = '#/' + seg[0];
+  }
+  if (location.search && hash === '#/') {
+    var s = location.search.replace(/^\?/, '');
+    if (s) hash = '#/?' + s;
+  }
+  location.replace(BASE + '/' + hash);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=/elsharabasy/"></noscript>
+</head>
+<body style="font-family:Tahoma,sans-serif;text-align:center;padding:40px">
 <a href="/elsharabasy/">الشرشابي — الرئيسية</a>
-</body></html>
+</body>
+</html>
