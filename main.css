@@ -371,3 +371,5 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 @media(max-width:430px){.shiptbl{font-size:12.5px}.shiptbl th,.shiptbl td{padding:8px 7px}}
 .shiptbl-head{flex-wrap:wrap;row-gap:2px}
 .shiptbl-head .tiny{white-space:nowrap}
+
+.foot__bot .row{flex-wrap:wrap;row-gap:6px}
