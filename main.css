@@ -351,3 +351,21 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 :root[data-theme=dark] .pc__meta{color:var(--ink3)}
 .searchbox{margin:14px 0 18px}
 .searchbox .inp{font-size:15px}
+
+/* ---------- الشحن والاسترجاع ---------- */
+.shipnote{display:flex;align-items:center;gap:9px;margin-top:14px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--white);font-size:13px;color:var(--ink2);line-height:1.55}
+.shipnote b{color:var(--ink);font-weight:700}
+.shipnote svg{flex:0 0 auto;color:var(--steel);width:20px;height:20px}
+.shiptbl-wrap{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shiptbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.shiptbl th{text-align:start;font-size:11.5px;color:var(--ink3);font-weight:700;padding:9px 10px;background:var(--line2)}
+.shiptbl td{padding:9px 10px;border-top:1px solid var(--line2)}
+.shiptbl td:nth-child(2){white-space:nowrap}
+.shiptbl tr.shiptbl__zone td{background:var(--line2);font-weight:700;font-size:12.5px;color:var(--ink2);padding:7px 10px}
+.steprow{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.steprow b{font-size:13.5px}
+.steprow span{font-size:13px;color:var(--ink2);line-height:1.65}
+.policy{display:grid;gap:7px;padding:0;margin:0;list-style:none}
+.policy li{position:relative;padding-inline-start:15px;font-size:13.5px;color:var(--ink2);line-height:1.7}
+.policy li:before{content:"";position:absolute;inset-inline-start:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+@media(max-width:430px){.shiptbl{font-size:12.5px}.shiptbl th,.shiptbl td{padding:8px 7px}}

@@ -14,6 +14,57 @@
   var RAW = null;
   var root = $('#root');
 
+  /* ---------- الشحن (الشحن بيتقرا من data.json → shipping) ---------- */
+  var SHIP_FALLBACK = {
+    updated: '', minOrder: 0, freeOver: 0,
+    note: 'الشحن للقطع الجاهزة. القطع الكبيرة أو المقاسات الخاصة بيتأكد سعر شحنها مع الورشة قبل التصنيع.',
+    lead: 'بنشحن لكل محافظات مصر. سعر الشحن بيتحدد حسب المحافظة.',
+    zones: [
+      { id: 'cairo', name: 'القاهرة والجيزة', price: 60, days: '١–٣ أيام عمل', govs: ['القاهرة', 'الجيزة'] },
+      { id: 'qalyubia', name: 'القليوبية', price: 70, days: '١–٣ أيام عمل', govs: ['القليوبية'] },
+      { id: 'alex', name: 'الإسكندرية', price: 90, days: '٢–٤ أيام عمل', govs: ['الإسكندرية'] },
+      { id: 'delta', name: 'الدلتا', price: 90, days: '٢–٤ أيام عمل', govs: ['المنوفية', 'الغربية', 'الدقهلية', 'الشرقية', 'البحيرة', 'كفر الشيخ', 'دمياط'] },
+      { id: 'canal', name: 'القناة', price: 100, days: '٣–٥ أيام عمل', govs: ['بورسعيد', 'الإسماعيلية', 'السويس'] },
+      { id: 'north-said', name: 'شمال الصعيد', price: 110, days: '٣–٥ أيام عمل', govs: ['الفيوم', 'بني سويف', 'المنيا'] },
+      { id: 'mid-said', name: 'وسط الصعيد', price: 130, days: '٤–٦ أيام عمل', govs: ['أسيوط', 'سوهاج', 'قنا'] },
+      { id: 'south-said', name: 'جنوب الصعيد والبحر الأحمر', price: 150, days: '٤–٧ أيام عمل', govs: ['الأقصر', 'أسوان', 'البحر الأحمر'] },
+      { id: 'sinai', name: 'سيناء', price: 150, days: '٤–٧ أيام عمل', govs: ['شمال سيناء', 'جنوب سيناء'] },
+      { id: 'west', name: 'مطروح والوادي الجديد', price: 170, days: '٥–٨ أيام عمل', govs: ['مطروح', 'الوادي الجديد'] }
+    ]
+  };
+  function shipCfg() {
+    var s = (D && D.shipping) || {};
+    var out = {};
+    Object.keys(SHIP_FALLBACK).forEach(function (k) { out[k] = SHIP_FALLBACK[k]; });
+    Object.keys(s).forEach(function (k) { out[k] = s[k]; });
+    if (!out.zones || !out.zones.length) out.zones = SHIP_FALLBACK.zones;
+    return out;
+  }
+  function shipGovList() {
+    var out = [];
+    shipCfg().zones.forEach(function (z) {
+      (z.govs || []).forEach(function (g) { out.push({ gov: g, zone: z }); });
+    });
+    return out;
+  }
+  function shipFor(gov) {
+    var hit = null;
+    shipGovList().forEach(function (x) { if (x.gov === gov) hit = x; });
+    if (!hit) return { gov: gov, price: 0, days: '', zone: null };
+    return { gov: gov, price: Number(hit.zone.price) || 0, days: hit.zone.days || '', zone: hit.zone };
+  }
+  function shipMinPrice() {
+    var p = shipGovList().map(function (x) { return Number(x.zone.price) || 0; }).filter(function (n) { return n > 0; });
+    return p.length ? Math.min.apply(null, p) : 0;
+  }
+  function shipCalc(subtotal, gov) {
+    var c = shipCfg(), s = shipFor(gov || ''), sub = Number(subtotal) || 0;
+    var free = Number(c.freeOver) > 0 && sub > 0 && sub >= Number(c.freeOver);
+    var fee = free ? 0 : s.price;
+    return { fee: fee, free: free, days: s.days, gov: s.gov, subtotal: sub, total: sub > 0 ? sub + fee : 0 };
+  }
+
+
   /* ---------- اللغة والمظهر ---------- */
   var LANG = readLS('sh.lang', 'ar') === 'en' ? 'en' : 'ar';
   var THEME_KEY = 'sh.theme';
@@ -218,7 +269,7 @@
     if (!parts.length) return { name: 'home', q: q };
     if (parts[0] === 'c' && parts[1]) return { name: 'collection', id: parts[1], q: q };
     if (parts[0] === 'p' && parts[1]) return { name: 'product', id: parts[1], q: q };
-    if (['cart', 'order', 'track', 'myorders', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
+    if (['cart', 'order', 'confirm', 'done', 'track', 'myorders', 'shipping', 'returns', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
     return { name: '404', q: q };
   }
 
@@ -257,12 +308,13 @@
         '<div><h4>الورشة</h4><ul>' +
           '<li><a href="#/about">عن الشرشابي</a></li>' +
           '<li><a href="#/faq">أسئلة متكررة</a></li>' +
+          '<li><a href="#/shipping">الشحن والاسترجاع</a></li>' +
           '<li><a href="#/contacts">تواصل</a></li>' +
           '<li><a href="#/track">متابعة طلب</a></li>' +
           '<li><a href="#/myorders">طلباتي</a></li>' +
         '</ul></div>' +
       '</div><div class="foot__bot"><span>© ' + esc(D.brand.name) + ' — <span>' + esc(t('كل الحقوق محفوظة')) + '</span></span>' +
-        '<span class="row" style="gap:12px"><a href="#/privacy">سياسة الخصوصية</a><a href="#/terms">الشروط</a>' +
+        '<span class="row" style="gap:12px"><a href="#/shipping">الشحن والاسترجاع</a><a href="#/returns">سياسة الاسترجاع</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/terms">الشروط</a>' +
         '<span class="pay">' + esc(t('الدفع')) + ' ' + (D.brand.payments || []).join(' · ') + '</span></span></div>' +
       '</div></footer>';
   }
@@ -286,6 +338,7 @@
       bag: '<path d="M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
       wa: '<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Zm4.6 12.2c-.2.6-1.2 1.1-1.7 1.1-.5 0-2-.5-3.6-2-1.6-1.6-2.1-3.1-2.1-3.6s.5-1.5 1.1-1.7c.2-.1.5 0 .6.2l.7 1.4c.1.2 0 .4-.1.5l-.4.5c.6 1 1.4 1.8 2.4 2.4l.5-.4c.1-.1.3-.2.5-.1l1.4.7c.2.1.3.4.2.6Z" fill="currentColor"/>',
       moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      truck: '<path d="M2.5 7.5h10.5v7.5H2.5V7.5Zm10.5 3h3.6l2.9 2.9v1.6h-6.5v-4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6" cy="17.2" r="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.8" cy="17.2" r="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>',
       sun: '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
     }[name] || '';
     return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + p + '</svg>';
@@ -435,10 +488,12 @@
             '<li>' + tick() + '<span>' + esc(D.brand.deliveryNote) + '</span></li>' +
             '<li>' + tick() + '<span>' + (LANG === 'en' ? 'Payment: ' + esc((D.brand.payments || []).join(' or ')) + ' once the workshop confirms.' : 'الدفع ' + esc((D.brand.payments || []).join(' أو ')) + ' بعد تأكيد الورشة.') + '</span></li>' +
           '</ul>' +
+          '<a class="shipnote" href="#/shipping">' + icon('truck') + '<span>الشحن من <b>' + money0(shipMinPrice()) + '</b> لكل محافظات مصر · <b>' + esc(t('الشحن والاسترجاع')) + '</b></span></a>' +
           '<div class="acc">' +
             '<details open><summary>الخامات والتشطيب</summary><div class="acc__b"><dl class="specs" style="margin:0">' + specs + '</dl></div></details>' +
             '<details><summary>المقاسات</summary><div class="acc__b">المقاسات المكتوبة بالسنتيمتر. أي مقاس تاني يتعمل على الطلب، وبيتأكد قبل التصنيع.</div></details>' +
-            '<details><summary>التوصيل والتركيب</summary><div class="acc__b">' + esc(D.brand.deliveryNote) + '</div></details>' +
+            '<details><summary>التوصيل والتركيب</summary><div class="acc__b">' + esc(D.brand.deliveryNote) +
+              '<div style="margin-top:8px"><a href="#/shipping" style="text-decoration:underline;color:var(--gold)">' + esc(t('الشحن والاسترجاع')) + '</a></div></div></details>' +
             '<details><summary>الدفع والتأكيد</summary><div class="acc__b">' + (LANG === 'en'
               ? esc((D.brand.payments || []).join(' or ')) + '. You send the transfer proof, the workshop checks it and confirms the order. Production does not start before that confirmation.'
               : esc((D.brand.payments || []).join(' أو ')) + '. تبعت إثبات التحويل، والورشة تراجعه وتأكد الطلب — التصنيع مايبدأش قبل التأكيد.') + '</div></details>' +
@@ -484,6 +539,7 @@
           cart.map(function (l) { return '<div class="sumline"><span>' + esc(l.title) + (l.size ? ' · ' + esc(l.size) : '') + ' — الكمية ' + l.qty + '</span><b>' + money(l.price * l.qty) + '</b></div>'; }).join('') +
           '<div class="sumline sumline--total"><span>الإجمالي</span><span>' + money(cartTotal()) + '</span></div>' +
           (cartTotal() === 0 ? '<div class="notice" style="margin-top:10px">السعر النهائي بيتحدد بعد مراجعة الورشة للمقاس والتشطيب.</div>' : '') +
+          '<div class="tiny muted" style="margin-top:8px">الشحن بيتحسب حسب المحافظة في صفحة الطلب — <a href="#/shipping" style="text-decoration:underline">الشحن والاسترجاع</a></div>' +
           '<a class="btn btn--primary btn--block" href="#/order" style="margin-top:12px">إرسال الطلب للمراجعة</a>' +
           '<div class="tiny muted" style="margin-top:8px">مفيش دفع أونلاين. بتدفع بعد ما الورشة تأكد المقاس.</div>' +
         '</div></div></div>';
@@ -539,6 +595,68 @@
         }).join('') + '</div></div>';
     }
     return view404();
+  }
+
+  /* ---------- الشحن والاسترجاع ---------- */
+  function viewShipping() {
+    var c = shipCfg();
+    var P = (D.pages && D.pages.shipping) || {};
+    var rows = '';
+    (c.zones || []).forEach(function (z) {
+      rows += '<tr class="shiptbl__zone"><td colspan="3">' + esc(z.name) + '</td></tr>';
+      (z.govs || []).forEach(function (g) {
+        rows += '<tr><td>' + esc(g) + '</td><td><b>' + (Number(z.price) > 0 ? money0(z.price) : '—') + '</b></td><td>' + esc(z.days || '—') + '</td></tr>';
+      });
+    });
+    var facts = '';
+    facts += '<div class="notice">الحد الأدنى للطلب: <b>' + (Number(c.minOrder) > 0 ? money0(c.minOrder) : 'مفيش حد أدنى') + '</b></div>';
+    if (Number(c.freeOver) > 0) facts += '<div class="notice">الشحن مجاني للطلبات اللي فوق <b>' + money0(c.freeOver) + '</b>.</div>';
+    var steps = (c.steps || []).map(function (s) {
+      return '<div class="steprow"><b>' + esc(s.h) + '</b><span>' + esc(s.p) + '</span></div>';
+    }).join('');
+    var sum = (c.returnsSummary || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>الشحن والاسترجاع</span></div>' +
+      '<h1 style="font-size:26px;margin:6px 0 4px">الشحن والاسترجاع</h1>' +
+      '<p class="muted" style="max-width:680px">' + esc(P.lead || c.lead || '') + '</p>' +
+      '<div class="card pad" style="margin-top:16px">' +
+        '<div class="between"><h3 style="font-size:16px">سعر الشحن ومدة التوصيل</h3>' +
+          '<span class="tiny muted">آخر تحديث: ' + esc(c.updated || '') + '</span></div>' +
+        '<div class="shiptbl-wrap"><table class="shiptbl"><thead><tr><th>المحافظة</th><th>سعر الشحن</th><th>مدة التوصيل</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="stack" style="margin-top:12px">' + facts + '</div>' +
+        '<p class="tiny muted" style="margin-top:10px">' + esc(c.note || '') + '</p>' +
+      '</div>' +
+      (steps ? '<div class="card pad" style="margin-top:12px"><h3 style="font-size:16px">إزاي الشحن بيتم</h3><div class="stack" style="margin-top:10px">' + steps + '</div></div>' : '') +
+      '<div class="card pad" style="margin-top:12px"><div class="between"><h3 style="font-size:16px">الاسترجاع والاستبدال</h3>' +
+        '<a class="btn btn--sm" href="#/returns">السياسة كاملة</a></div>' +
+        '<ul class="policy" style="margin-top:10px">' + sum + '</ul></div>' +
+      '<div class="card pad" style="margin-top:12px"><h3 style="font-size:16px">عندك سؤال عن الشحن؟</h3>' +
+        '<p class="tiny muted" style="margin-top:6px">كلّمنا على واتساب واكتب محافظتك والقطعة اللي عايزها، وهنقولك الميعاد بالظبط.</p>' +
+        '<div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">' +
+          '<a class="btn btn--wa" href="' + wa('مرحبا، عايز أعرف تفاصيل الشحن') + '" target="_blank" rel="noopener">واتساب</a>' +
+          '<a class="btn" href="' + tel() + '">اتصل بالورشة</a>' +
+          '<a class="btn" href="#/track">متابعة طلب</a>' +
+        '</div></div></div>';
+  }
+
+  function viewReturns() {
+    var R = (D.pages && D.pages.returns) || {};
+    var blocks = (R.blocks || []).map(function (b) {
+      return '<div style="margin-bottom:16px"><h3 style="font-size:15px">' + esc(b.h) + '</h3>' +
+        '<p class="muted" style="margin-top:4px">' + esc(b.p) + '</p>' +
+        (b.list && b.list.length ? '<ul class="policy" style="margin-top:8px">' + b.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        '</div>';
+    }).join('');
+    return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>' + esc(R.title || 'سياسة الاسترجاع والاستبدال') + '</span></div>' +
+      '<h1 style="font-size:26px;margin:6px 0 4px">' + esc(R.title || 'سياسة الاسترجاع والاستبدال') + '</h1>' +
+      '<p class="muted" style="max-width:680px">' + esc(R.lead || '') + '</p>' +
+      '<div class="card pad" style="margin-top:16px">' + blocks + '</div>' +
+      '<div class="card pad" style="margin-top:12px"><div class="between"><h3 style="font-size:16px">عايز ترجع أو تستبدل قطعة؟</h3>' +
+        '<a class="btn btn--sm" href="#/shipping">الشحن والاسترجاع</a></div>' +
+        '<p class="tiny muted" style="margin-top:6px">كلمنا على واتساب واكتب رقم الطلب وصور للقطعة، وهنرد عليك في أقرب وقت.</p>' +
+        '<div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">' +
+          '<a class="btn btn--wa" href="' + wa('مرحبا، عايز أستفسر عن الاسترجاع') + '" target="_blank" rel="noopener">واتساب</a>' +
+          '<a class="btn" href="' + tel() + '">اتصل بالورشة</a>' +
+        '</div></div></div>';
   }
 
   function view404() {
@@ -618,9 +736,170 @@
     for (i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)];
     return 'SH-' + s;
   }
-  function waOrderText(code, name, items) {
-    var lines = items.map(function (l) { return '• ' + l.title + (l.size ? ' (' + l.size + ')' : '') + ' × ' + l.qty + (l.details ? ' — ' + l.details.place + ' · لون ' + l.details.color + (l.details.d ? ' · ارتفاع ' + l.details.d : '') : ''); });
-    return 'طلب جديد ' + (code ? '(' + code + ')' : '') + '\n' + lines.join('\n') + '\nالاسم: ' + name;
+  var PEND_KEY = 'sh.pending.v1';
+  function savePending(p) { try { sessionStorage.setItem(PEND_KEY, JSON.stringify(p)); } catch (e) {} }
+  function readPending() { try { var v = sessionStorage.getItem(PEND_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function clearPending() { try { sessionStorage.removeItem(PEND_KEY); } catch (e) {} }
+
+  function orderMsg(p) {
+    var L = [];
+    L.push('طلب جديد ' + (p.code ? '(' + p.code + ')' : ''));
+    L.push('');
+    (p.items || []).forEach(function (it) {
+      var line = '• ' + it.title + (!it.details && it.size ? ' (' + it.size + ')' : '') + ' × ' + (it.qty || 1);
+      if (it.details) {
+        var d = it.details;
+        line += ' — ' + (d.place ? d.place : '') + (d.color ? ' · لون ' + d.color : '') + (d.d ? ' · ارتفاع ' + d.d + ' سم' : '');
+      }
+      if (Number(it.price) > 0) line += ' — ' + money0(Number(it.price) * (Number(it.qty) || 1));
+      L.push(line);
+    });
+    L.push('');
+    L.push('الاسم: ' + (p.name || ''));
+    L.push('الموبايل: ' + (p.phone || ''));
+    L.push('المحافظة: ' + (p.gov || ''));
+    if (p.area) L.push('المدينة / المنطقة: ' + p.area);
+    L.push('العنوان: ' + (p.address || ''));
+    if (p.note) L.push('ملاحظات: ' + p.note);
+    L.push('');
+    if (Number(p.subtotal) > 0) {
+      L.push('إجمالي القطع: ' + money0(p.subtotal));
+      L.push('الشحن (' + (p.gov || '') + '): ' + (Number(p.shipFee) > 0 ? money0(p.shipFee) : 'بيتحدد مع الورشة') + (p.shipDays ? ' — ' + p.shipDays : ''));
+      L.push('الإجمالي مع الشحن: ' + money0(p.total));
+    } else {
+      L.push('السعر والشحن بيتحددوا بعد مراجعة الورشة للمقاس.');
+    }
+    if (p.pay) L.push('الدفع: ' + p.pay);
+    return L.join('\n');
+  }
+
+  function uploadProof(s, file, code) {
+    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+    var path = code + '/' + Date.now().toString(36) + '.' + ext;
+    return fetch(s.url + '/storage/v1/object/receipts/' + path, {
+      method: 'POST',
+      headers: { 'apikey': s.key, 'Authorization': 'Bearer ' + s.key, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+      body: file
+    }).then(function (r) { return r.ok ? path : ''; });
+  }
+
+  function commitOrder(p, file) {
+    var s = sb();
+    if (!s) return Promise.reject(new Error('offline'));
+    var chain = Promise.resolve('');
+    if (file) chain = uploadProof(s, file, p.code).catch(function () { return ''; });
+    return chain.then(function (proofPath) {
+      var order = {
+        id: p.id, code: p.code, customer_name: p.name, phone: p.phone, governorate: p.gov,
+        area: p.area, address: p.address, note: p.note, payment: p.pay, total: p.total,
+        status: 'new', proof_path: proofPath || ''
+      };
+      return fetch(s.url + '/rest/v1/orders', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(order) });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('order ' + r.status);
+      var rows = (p.items || []).map(function (it) {
+        return { order_id: p.id, title: it.title, size: it.size || '', qty: Number(it.qty) || 1, price: Number(it.price) || 0, details: it.details || null };
+      });
+      if (Number(p.shipFee) > 0) rows.push({ order_id: p.id, title: 'الشحن — ' + p.gov, size: '', qty: 1, price: Number(p.shipFee), details: null });
+      if (!rows.length) return null;
+      return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(rows) })
+        .then(function (r2) { if (!r2.ok) throw new Error('items ' + r2.status); return null; });
+    });
+  }
+
+  function viewConfirm() {
+    var p = readPending();
+    if (!p) {
+      setTimeout(function () { go('#/order'); }, 10);
+      return '<div class="wrap"><div class="empty" style="padding:60px 12px"><b>مفيش طلب في الانتظار</b>بنجهز صفحة الطلب…</div></div>';
+    }
+    var items = (p.items || []).map(function (it) {
+      return '<div class="sumline"><span>' + esc(it.title) + (it.size ? ' · ' + esc(it.size) : '') + ' — الكمية ' + (it.qty || 1) +
+        (it.details ? '<br><span class="tiny muted">' + esc(lineMeta({ custom: it.details })) + '</span>' : '') +
+        '</span><b>' + (Number(it.price) > 0 ? money(Number(it.price) * (Number(it.qty) || 1)) : t('السعر عند الطلب')) + '</b></div>';
+    }).join('');
+    var rows = '<div><dt>الاسم</dt><dd>' + esc(p.name) + '</dd></div>' +
+      '<div><dt>الموبايل</dt><dd style="direction:ltr;text-align:start">' + esc(p.phone) + '</dd></div>' +
+      '<div><dt>المحافظة</dt><dd>' + esc(p.gov) + '</dd></div>' +
+      (p.area ? '<div><dt>المدينة / المنطقة</dt><dd>' + esc(p.area) + '</dd></div>' : '') +
+      '<div><dt>العنوان</dt><dd>' + esc(p.address) + '</dd></div>' +
+      (p.note ? '<div><dt>ملاحظات</dt><dd>' + esc(p.note) + '</dd></div>' : '');
+    var shipTxt = Number(p.shipFee) > 0 ? money0(p.shipFee) : t('بيتحدد مع الورشة');
+    var totTxt = Number(p.subtotal) > 0 ? money0(p.total) : t('السعر عند الطلب');
+    return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><a href="#/cart">السلة</a><span>/</span><span>تأكيد الطلب</span></div>' +
+      '<h1 style="font-size:24px;margin:6px 0 4px">تأكيد الطلب</h1>' +
+      '<p class="muted tiny">راجع البيانات والإجمالي. لما تضغط «ابعته على واتساب» بنسجل الطلب وبنفتح واتساب برسالة جاهزة فيها القطع والعنوان والشحن والإجمالي ورقم الطلب.</p>' +
+      '<div class="checkout" style="margin-top:14px"><div>' +
+        '<div class="card pad"><div class="between"><h3 style="font-size:15px">بيانات الاستلام</h3><a class="btn btn--sm" href="#/order">تعديل</a></div>' +
+          '<dl class="specs" style="margin-top:10px">' + rows + '</dl></div>' +
+        '<div class="card pad" style="margin-top:10px"><h3 style="font-size:15px">القطع</h3><div style="margin-top:8px">' + items + '</div></div>' +
+      '</div>' +
+      '<div class="card pad summary"><h3 style="font-size:16px;margin-bottom:10px">الإجمالي</h3>' +
+        '<div class="sumline"><span>إجمالي القطع</span><b>' + (Number(p.subtotal) > 0 ? money0(p.subtotal) : t('السعر عند الطلب')) + '</b></div>' +
+        '<div class="sumline"><span>الشحن — ' + esc(p.gov) + '</span><b>' + shipTxt + '</b></div>' +
+        (p.shipDays ? '<div class="tiny muted" style="margin-top:-4px">مدة التوصيل: ' + esc(p.shipDays) + '</div>' : '') +
+        '<div class="sumline sumline--total"><span>الإجمالي مع الشحن</span><span>' + totTxt + '</span></div>' +
+        '<div class="tiny muted">الدفع: ' + esc(p.pay || '—') + '</div>' +
+        '<div style="margin-top:12px"><span class="lbl">إثبات التحويل (اختياري)</span>' +
+          '<input class="inp" type="file" id="proofFile" accept="image/*,application/pdf" style="padding:9px">' +
+          '<div class="hint">صورة أو PDF لإيصال التحويل. بتوصل للورشة بس — تقدر كمان تبعتها على واتساب.</div></div>' +
+        '<button class="btn btn--wa btn--block" id="sendWa" style="margin-top:12px">ابعته على واتساب</button>' +
+        '<div class="tiny muted center" style="margin-top:8px">هيتفتح واتساب برسالة جاهزة — ابعت الرسالة عشان الطلب يوصل للورشة.</div>' +
+        '<a class="tiny muted" href="#/shipping" style="display:block;margin-top:10px;text-decoration:underline">الشحن والاسترجاع</a>' +
+      '</div></div></div>';
+  }
+
+  function bindConfirm() {
+    var btn = $('#sendWa'); if (!btn) return;
+    btn.addEventListener('click', function () {
+      var p = readPending();
+      if (!p) { go('#/order'); return; }
+      btn.disabled = true;
+      btn.textContent = 'بنسجل الطلب…';
+      var file = ($('#proofFile') && $('#proofFile').files) ? $('#proofFile').files[0] : null;
+      window.open(wa(orderMsg(p)), '_blank');
+      commitOrder(p, file).then(function () {
+        done(p, '');
+      }).catch(function () {
+        done(p, 'الطلب مش اتسجل على السيرفر. الرسالة اللي على واتساب كفاية — الورشة هتسجله من هناك.');
+      });
+    });
+  }
+
+  function done(p, warn) {
+    var rec = Object.assign({}, p, { warn: warn || '' });
+    saveMyOrder(rec);
+    clearPending();
+    clearCart();
+    go('#/done?code=' + encodeURIComponent(p.code));
+  }
+
+  function viewDone(q) {
+    var code = (q && q.code) || '';
+    var list = myOrders();
+    var o = list.filter(function (x) { return x.code === code; })[0] || list[0];
+    if (!o) return view404();
+    var items = (o.items || []).map(function (it) {
+      return '<div class="sumline"><span>' + esc(it.title) + (it.size ? ' · ' + esc(it.size) : '') + ' — الكمية ' + (it.qty || 1) + '</span><b>' + (Number(it.price) > 0 ? money(Number(it.price) * (Number(it.qty) || 1)) : t('السعر عند الطلب')) + '</b></div>';
+    }).join('');
+    return '<div class="wrap"><div class="card pad" style="max-width:640px;margin:18px auto">' +
+      '<div class="okbox">تم إنشاء طلبك. ابعت الرسالة على واتساب عشان الورشة تستلمه وتبدأ المراجعة.</div>' +
+      (o.warn ? '<div class="notice" style="margin-top:10px">' + esc(o.warn) + '</div>' : '') +
+      '<div class="center" style="margin-top:18px"><div class="tiny muted">رقم طلبك</div>' +
+      '<div class="bigcode">' + esc(o.code) + '</div>' +
+      '<div class="tiny" style="color:var(--ink2);margin-top:6px">احفظ الرقم ده — بيه تتابع طلبك.</div></div>' +
+      '<a class="btn btn--wa btn--block" href="' + wa(orderMsg(o)) + '" target="_blank" rel="noopener" style="margin-top:16px">ابعته على واتساب</a>' +
+      '<div class="row" style="margin-top:10px;gap:10px;flex-wrap:wrap">' +
+        '<a class="btn" style="flex:1" href="#/track?code=' + encodeURIComponent(o.code) + '">تابع طلبك</a>' +
+        '<a class="btn" style="flex:1" href="#/myorders">كل طلباتي</a>' +
+      '</div>' +
+      '<div class="card pad" style="margin-top:14px;box-shadow:none"><h3 style="font-size:14px">ملخص الطلب</h3><div style="margin-top:8px">' + items + '</div>' +
+        (Number(o.shipFee) > 0 ? '<div class="sumline"><span>الشحن — ' + esc(o.gov || '') + '</span><b>' + money0(o.shipFee) + '</b></div>' : '') +
+        '<div class="sumline sumline--total"><span>الإجمالي' + (Number(o.shipFee) > 0 ? ' مع الشحن' : '') + '</span><span>' + (Number(o.total) > 0 ? money0(o.total) : t('السعر عند الطلب')) + '</span></div>' +
+        (o.pay ? '<div class="tiny muted">الدفع: ' + esc(o.pay) + '</div>' : '') +
+      '</div>' +
+      '<p class="tiny muted" style="margin-top:14px">' + esc(D.brand.paymentNote || '') + '</p>' +
+      '</div></div>';
   }
 
   /* ---------- boot ---------- */
@@ -634,6 +913,10 @@
       case 'cart': inner = viewCart(); break;
       case 'favorites': inner = viewFavorites(); break;
       case 'order': inner = viewOrder(); break;
+      case 'confirm': inner = viewConfirm(); break;
+      case 'done': inner = viewDone(r.q); break;
+      case 'shipping': inner = viewShipping(); break;
+      case 'returns': inner = viewReturns(); break;
       case 'track': inner = viewTrack(); break;
       case 'myorders': inner = viewMyOrders(); break;
       case 'search': inner = viewSearch(r.q); break;
@@ -647,6 +930,7 @@
     bindGlobal();
     if (r.name === 'product') bindProduct(r.id);
     if (r.name === 'order') bindOrder();
+    if (r.name === 'confirm') bindConfirm();
     if (r.name === 'track') bindTrack();
     if (r.name === 'myorders') bindMyOrders();
     if (r.name === 'search') bindSearch();
@@ -658,7 +942,7 @@
     var base = D.brand.name + ' — ' + (D.brand.tagline || '');
     if (r.name === 'product') { var p = product(r.id); return p ? p.title + ' — ' + D.brand.name : base; }
     if (r.name === 'collection') { var c = coll(r.id); return c ? c.name + ' — ' + D.brand.name : base; }
-    var map = { cart: 'السلة', order: 'إتمام الطلب', track: 'متابعة طلب', myorders: 'طلباتي', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة' };
+    var map = { cart: 'السلة', order: 'إتمام الطلب', confirm: 'تأكيد الطلب', done: 'تم الطلب', track: 'متابعة طلب', myorders: 'طلباتي', shipping: 'الشحن والاسترجاع', returns: 'سياسة الاسترجاع والاستبدال', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة' };
     return map[r.name] ? map[r.name] + ' — ' + D.brand.name : base;
   }
 
@@ -785,8 +1069,14 @@
 
   function viewOrder() {
     if (!cart.length) return '<div class="wrap"><div class="empty" style="padding:60px 12px"><b>السلة فاضية</b>ضيف قطعة الأول.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">شوف القطع</a></div></div></div>';
-    var govs = ['القاهرة', 'الجيزة', 'المنوفية', 'الإسكندرية', 'الشرقية', 'الدقهلية', 'الغربية', 'القليوبية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح'];
-    var govOpts = govs.map(function (g) { return '<option' + (customer.gov === g ? ' selected' : '') + '>' + g + '</option>'; }).join('');
+    var govs = shipGovList();
+    var currentGov = customer.gov || (govs[0] ? govs[0].gov : '');
+    var govOpts = shipCfg().zones.map(function (z) {
+      var inner = (z.govs || []).map(function (g) {
+        return '<option value="' + esc(g) + '"' + (currentGov === g ? ' selected' : '') + '>' + esc(g) + ' — ' + money0(z.price) + '</option>';
+      }).join('');
+      return inner ? '<optgroup label="' + esc(z.name) + '">' + inner + '</optgroup>' : '';
+    }).join('');
     var methods = payMethods();
     var pays = methods.map(function (m, i) {
       var dis = m.enabled === false;
@@ -796,8 +1086,8 @@
         '<span>' + esc(m.name) + '</span>' + (dis ? ' <span class="pilloff">لسه مش متاحة</span>' : '') + '</label>';
     }).join('');
     return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><a href="#/cart">السلة</a><span>/</span><span>الطلب</span></div>' +
-      '<h1 style="font-size:24px;margin:6px 0 4px">إرسال الطلب للمراجعة</h1>' +
-      '<p class="muted tiny">الورشة بتراجع المقاس وطريقة الدفع، وبعد التأكيد التصنيع يبدأ.</p>' +
+      '<h1 style="font-size:24px;margin:6px 0 4px">بيانات الطلب</h1>' +
+      '<p class="muted tiny">اكتب بيانات الاستلام، وبعدها هتشوف الإجمالي مع الشحن وتبعته على واتساب. الورشة بتراجع المقاس وطريقة الدفع، وبعد التأكيد التصنيع يبدأ.</p>' +
       '<div class="checkout"><div>' +
         '<form class="card pad form" id="orderForm" novalidate>' +
           '<div class="two">' +
@@ -805,25 +1095,26 @@
             '<div><label class="lbl" for="fPhone">الموبايل</label><input class="inp" id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(customer.phone || '') + '" placeholder="01xxxxxxxxx"></div>' +
           '</div>' +
           '<div class="two">' +
-            '<div><label class="lbl" for="fGov">المحافظة</label><select class="inp" id="fGov" name="gov">' + govOpts + '</select></div>' +
+            '<div><label class="lbl" for="fGov">المحافظة</label><select class="inp" id="fGov" name="gov">' + govOpts + '</select><div class="hint" id="govShip"></div></div>' +
             '<div><label class="lbl" for="fArea">المدينة / المنطقة</label><input class="inp" id="fArea" name="area" autocomplete="address-level2" value="' + esc(customer.area || '') + '" placeholder="مثال: شبين الكوم"></div>' +
           '</div>' +
           '<div><label class="lbl" for="fAddr">العنوان بالتفصيل</label><textarea class="inp" id="fAddr" name="address" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور">' + esc(customer.address || '') + '</textarea></div>' +
           '<div><label class="lbl" for="fNote">ملاحظات للورشة</label><textarea class="inp" id="fNote" name="note" placeholder="المقاسات، المكان، أي تفاصيل تحب الورشة تعرفها"></textarea></div>' +
           '<div><span class="lbl">طريقة الدفع</span><div class="payopts" id="payWrap">' + pays + '</div>' +
             '<div class="payinfo" id="payInfo"></div></div>' +
-          '<div id="proofBox" hidden><span class="lbl">إثبات التحويل (اختياري)</span>' +
-            '<input class="inp" type="file" id="proofFile" accept="image/*,application/pdf" style="padding:9px">' +
-            '<div class="hint">صورة أو PDF لإيصال التحويل. بتوصل للورشة بس.</div></div>' +
           '<div id="formErr"></div>' +
-          '<button class="btn btn--primary btn--block" type="submit" id="submitBtn">إرسال الطلب للمراجعة</button>' +
-          '<div class="tiny muted center">مفيش دفع أونلاين. الطلب مايتنفذش قبل ما الورشة تراجع وتأكد.</div>' +
+          '<button class="btn btn--primary btn--block" type="submit" id="submitBtn">كمّل الطلب</button>' +
+          '<div class="tiny muted center">الخطوة اللي بعدها: مراجعة الطلب والإجمالي مع الشحن، وبعدين تبعته على واتساب.</div>' +
         '</form></div>' +
         '<div class="card pad summary"><h3 style="font-size:16px;margin-bottom:10px">ملخص الطلب</h3>' +
           cart.map(function (l) { return '<div class="sumline"><span>' + esc(l.title) + (l.size ? ' · ' + esc(l.size) : '') + ' — الكمية ' + l.qty + '</span><b>' + money(l.price * l.qty) + '</b></div>'; }).join('') +
-          '<div class="sumline sumline--total"><span>الإجمالي</span><span>' + money(cartTotal()) + '</span></div>' +
+          '<div class="sumline"><span>إجمالي القطع</span><b id="sumSub">' + (cartTotal() > 0 ? money0(cartTotal()) : t('السعر عند الطلب')) + '</b></div>' +
+          '<div class="sumline"><span>الشحن — <span id="sumGov">' + esc(currentGov) + '</span></span><b id="sumShip">—</b></div>' +
+          '<div class="tiny muted" id="sumDays" style="margin-top:-4px"></div>' +
+          '<div class="sumline sumline--total"><span>الإجمالي مع الشحن</span><span id="sumTot">' + (cartTotal() > 0 ? money0(cartTotal()) : t('السعر عند الطلب')) + '</span></div>' +
           (cartTotal() === 0 ? '<div class="notice" style="margin-top:10px">السعر النهائي بيتحدد بعد مراجعة الورشة.</div>' : '') +
-          '<a class="tiny muted" href="#/cart" style="display:block;margin-top:10px;text-decoration:underline">تعديل السلة</a>' +
+          '<a class="tiny muted" href="#/shipping" style="display:block;margin-top:10px;text-decoration:underline">الشحن والاسترجاع</a>' +
+          '<a class="tiny muted" href="#/cart" style="display:block;margin-top:6px;text-decoration:underline">تعديل السلة</a>' +
         '</div></div></div>';
   }
 
@@ -847,9 +1138,8 @@
     }
     function paintPay() {
       var m = selMethod();
-      var info = $('#payInfo'), proof = $('#proofBox');
+      var info = $('#payInfo');
       if (info) info.innerHTML = m ? payInfoText(m) : '';
-      if (proof) proof.hidden = !(m && m.kind !== 'card');
     }
     $$('#payWrap .payopt').forEach(function (l) {
       l.addEventListener('click', function () {
@@ -864,102 +1154,70 @@
     });
     paintPay();
 
+    var govSel = $('#fGov');
+    function paintShip() {
+      var gov = govSel ? govSel.value : '';
+      var calc = shipCalc(cartTotal(), gov);
+      var hint = $('#govShip');
+      if (hint) {
+        hint.innerHTML = calc.fee > 0
+          ? 'الشحن: <b>' + money0(calc.fee) + '</b>' + (calc.days ? ' — ' + esc(calc.days) : '')
+          : (calc.free ? 'الشحن مجاني على الطلب ده.' : 'سعر الشحن بيتحدد مع الورشة.');
+      }
+      var set = function (sel, html) { var el = $(sel); if (el) el.innerHTML = html; };
+      set('#sumSub', Number(calc.subtotal) > 0 ? money0(calc.subtotal) : t('السعر عند الطلب'));
+      set('#sumShip', calc.fee > 0 ? money0(calc.fee) : (calc.free ? t('مجاني') : t('بيتحدد مع الورشة')));
+      set('#sumGov', esc(gov || '—'));
+      set('#sumDays', calc.days ? 'مدة التوصيل: ' + esc(calc.days) : '');
+      set('#sumTot', Number(calc.subtotal) > 0 ? money0(calc.total) : t('السعر عند الطلب'));
+    }
+    if (govSel) govSel.addEventListener('change', paintShip);
+    paintShip();
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var err = $('#formErr'), btn = $('#submitBtn');
+      var err = $('#formErr');
       err.innerHTML = '';
       var m = selMethod();
+      var fv = function (n) { var el = form.elements[n]; return el ? String(el.value == null ? '' : el.value) : ''; };
       var v = {
-        name: form.name.value.trim(),
-        phone: form.phone.value.replace(/[^\d]/g, ''),
-        gov: form.gov.value,
-        area: form.area.value.trim(),
-        address: form.address.value.trim(),
-        note: form.note.value.trim(),
+        name: fv('name').trim(),
+        phone: fv('phone').replace(/[^\d]/g, ''),
+        gov: fv('gov'),
+        area: fv('area').trim(),
+        address: fv('address').trim(),
+        note: fv('note').trim(),
         pay: m ? m.name : ''
       };
       var bad = [];
       if (v.name.length < 3) bad.push(['name', 'اكتب اسمك']);
       if (!/^01[0125]\d{8}$/.test(v.phone)) bad.push(['phone', 'رقم الموبايل مش مظبوط (11 رقم يبدأ بـ 01)']);
       if (v.address.length < 6) bad.push(['address', 'اكتب العنوان بالتفصيل']);
-      ['name', 'phone', 'address'].forEach(function (k) { var el = form[k]; if (el) el.removeAttribute('aria-invalid'); });
+      ['name', 'phone', 'address'].forEach(function (k) { var el = form.elements[k]; if (el) el.removeAttribute('aria-invalid'); });
       if (bad.length) {
-        bad.forEach(function (b) { var el = form[b[0]]; if (el) el.setAttribute('aria-invalid', 'true'); });
+        bad.forEach(function (b) { var el = form.elements[b[0]]; if (el) el.setAttribute('aria-invalid', 'true'); });
         err.innerHTML = '<div class="errbox">' + bad.map(function (b) { return esc(b[1]); }).join('<br>') + '</div>';
-        var f = form[bad[0][0]]; if (f) f.focus();
+        var f = form.elements[bad[0][0]]; if (f) f.focus();
+        return;
+      }
+      var cfg = shipCfg(), sub = cartTotal();
+      if (Number(cfg.minOrder) > 0 && sub > 0 && sub < Number(cfg.minOrder)) {
+        err.innerHTML = '<div class="errbox">الحد الأدنى للطلب ' + money0(cfg.minOrder) + '. زوّد قطعة أو كلّم الورشة.</div>';
         return;
       }
       customer = { name: v.name, phone: v.phone, gov: v.gov, area: v.area, address: v.address };
       writeLS(CUSTOMER_KEY, customer);
-      var items = cart.map(function (l) { return { title: l.title, size: l.size, qty: l.qty, price: l.price, details: l.custom || null }; });
-      var code = newCode();
-      var orderId = uuid();
-      btn.disabled = true; btn.textContent = 'بيبعت…';
-      var s = sb();
-      if (!s) return finishOffline(code, v, items);
-      var proofFile = ($('#proofFile') && $('#proofFile').files) ? $('#proofFile').files[0] : null;
-
-      var proofPath = '', proofFailed = false;
-      var chain = Promise.resolve('');
-      if (proofFile) {
-        chain = uploadProof(s, proofFile, code).then(function (p) { if (!p) proofFailed = true; return p; }).catch(function () { proofFailed = true; return ''; });
-      }
-      chain.then(function (p) {
-        proofPath = p || '';
-        var order = {
-          id: orderId, code: code, customer_name: v.name, phone: v.phone, governorate: v.gov,
-          area: v.area, address: v.address, note: v.note, payment: v.pay, total: cartTotal(),
-          status: 'new', proof_path: proofPath
-        };
-        return fetch(s.url + '/rest/v1/orders', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(order) });
-      }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        if (!items.length) return null;
-        var rows = items.map(function (it) { return { order_id: orderId, title: it.title, size: it.size, qty: it.qty, price: it.price, details: it.details || null }; });
-        return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(rows) });
-      }).then(function () {
-        finish(code, v, items, proofFailed ? t('الإيصال مرفعش. الطلب اتسجل، بس ابعت صورة التحويل على واتساب عشان الورشة تشوفها.') : '');
-      }).catch(function () {
-        finishOffline(code, v, items);
+      var calc = shipCalc(sub, v.gov);
+      savePending({
+        id: uuid(),
+        code: newCode(),
+        ts: Date.now(),
+        items: cart.map(function (l) { return { title: l.title, size: l.size, qty: l.qty, price: l.price, details: l.custom || null, image: l.image }; }),
+        name: v.name, phone: v.phone, gov: v.gov, area: v.area, address: v.address, note: v.note, pay: v.pay,
+        subtotal: sub, shipFee: calc.fee, shipDays: calc.days, total: sub > 0 ? calc.total : 0
       });
+      go('#/confirm');
     });
-
-    function uploadProof(s, file, code) {
-      var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
-      var path = code + '/' + Date.now().toString(36) + '.' + ext;
-      return fetch(s.url + '/storage/v1/object/receipts/' + path, {
-        method: 'POST',
-        headers: { 'apikey': s.key, 'Authorization': 'Bearer ' + s.key, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
-        body: file
-      }).then(function (r) { return r.ok ? path : ''; });
-    }
-
-    function finishOffline(code, v, items) {
-      var txt = waOrderText(code, v.name, items);
-      finish(code, v, items, 'الطلب محتاج يتبعت على واتساب دلوقتي عشان يوصل للورشة.', wa(txt));
-    }
-
-    function finish(code, v, items, warn, waHref) {
-      var tot = items.reduce(function (n, it) { return n + (Number(it.price) || 0) * (Number(it.qty) || 1); }, 0);
-      saveMyOrder({ code: code, ts: Date.now(), total: tot, items: items, last4: String(v.phone || '').slice(-4), name: v.name });
-      var body = '<div class="wrap"><div class="card pad" style="max-width:640px;margin:18px auto">' +
-        '<div class="okbox">تم استلام طلبك. الورشة بتراجعه وبتكلمك على الموبايل اللي كتبته.</div>' +
-        (warn ? '<div class="notice" style="margin-top:10px">' + esc(warn) + '</div>' : '') +
-        '<div class="center" style="margin-top:18px"><div class="tiny muted">رقم طلبك</div>' +
-        '<div class="bigcode">' + esc(code) + '</div>' +
-        '<div class="tiny" style="color:var(--ink2);margin-top:6px">احفظ الرقم ده — بيه تتابع طلبك.</div></div>' +
-        '<a class="btn btn--primary btn--block" href="#/track?code=' + encodeURIComponent(code) + '" style="margin-top:16px">تابع طلبك</a>' +
-        '<div class="row" style="margin-top:10px;gap:10px;flex-wrap:wrap">' +
-          '<a class="btn" style="flex:1" href="#/myorders">كل طلباتي</a>' +
-          '<a class="btn btn--wa" style="flex:1" href="' + (waHref || wa(waOrderText(code, v.name, items))) + '" target="_blank" rel="noopener">واتساب</a>' +
-        '</div>' +
-        '<p class="tiny muted" style="margin-top:14px">الدفع: ' + esc(v.pay || '') + ' — ' + esc(D.brand.paymentNote || '') + '</p>' +
-        '<p class="tiny muted" style="margin-top:6px">طلباتك محفوظة على الجهاز ده، فتقدر ترجع لها في أي وقت من «طلباتي».</p>' +
-        '</div></div>';
-      root.innerHTML = shell(body);
-      renderCart(); bindGlobal();
-      clearCart();
-    }
   }
 
   /* ---------- track ---------- */
@@ -1159,7 +1417,16 @@
       .then(function (rows) {
         clearTimeout(timer);
         var d = rows && rows[0] && rows[0].data;
-        return (d && d.products && d.products.length) ? d : local;
+        if (!(d && d.products && d.products.length)) return local;
+        // بيانات الشحن وصفحات السياسات لسه في data.json لحد ما تتعدل من لوحة الإدارة
+        if (!d.shipping && local.shipping) d.shipping = local.shipping;
+        if (local.pages) {
+          d.pages = d.pages || {};
+          ['shipping', 'returns'].forEach(function (k) {
+            if (!d.pages[k] && local.pages[k]) d.pages[k] = local.pages[k];
+          });
+        }
+        return d;
       })
       .catch(function () { clearTimeout(timer); return local; });
   }
