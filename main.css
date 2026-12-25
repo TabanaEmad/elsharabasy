@@ -373,3 +373,7 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 .shiptbl-head .tiny{white-space:nowrap}
 
 .foot__bot .row{flex-wrap:wrap;row-gap:6px}
+@media(max-width:560px){
+  .foot__bot{flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:46px}
+  .foot__bot .row{flex-basis:100%;gap:10px 14px}
+}
