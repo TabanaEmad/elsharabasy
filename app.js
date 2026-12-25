@@ -619,7 +619,7 @@
       '<h1 style="font-size:26px;margin:6px 0 4px">الشحن والاسترجاع</h1>' +
       '<p class="muted" style="max-width:680px">' + esc(P.lead || c.lead || '') + '</p>' +
       '<div class="card pad" style="margin-top:16px">' +
-        '<div class="between"><h3 style="font-size:16px">سعر الشحن ومدة التوصيل</h3>' +
+        '<div class="between shiptbl-head"><h3 style="font-size:16px">سعر الشحن ومدة التوصيل</h3>' +
           '<span class="tiny muted">آخر تحديث: ' + esc(c.updated || '') + '</span></div>' +
         '<div class="shiptbl-wrap"><table class="shiptbl"><thead><tr><th>المحافظة</th><th>سعر الشحن</th><th>مدة التوصيل</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<div class="stack" style="margin-top:12px">' + facts + '</div>' +
