@@ -789,21 +789,22 @@
     var chain = Promise.resolve('');
     if (file) chain = uploadProof(s, file, p.code).catch(function () { return ''; });
     return chain.then(function (proofPath) {
-      var order = {
-        id: p.id, code: p.code, customer_name: p.name, phone: p.phone, governorate: p.gov,
-        area: p.area, address: p.address, note: p.note, payment: p.pay, total: p.total,
-        status: 'new', proof_path: proofPath || ''
+      var body = {
+        p_code: p.code,
+        p_customer: { name: p.name, phone: p.phone, gov: p.gov, area: p.area, address: p.address, note: p.note, payment: p.pay },
+        p_items: (p.items || []).map(function (it) {
+          return { id: it.id || '', size: it.size || '', qty: Number(it.qty) || 1, details: it.details || null };
+        }),
+        p_proof_path: proofPath || ''
       };
-      return fetch(s.url + '/rest/v1/orders', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(order) });
+      return fetch(s.url + '/rest/v1/rpc/place_order', { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body) });
     }).then(function (r) {
       if (!r.ok) throw new Error('order ' + r.status);
-      var rows = (p.items || []).map(function (it) {
-        return { order_id: p.id, title: it.title, size: it.size || '', qty: Number(it.qty) || 1, price: Number(it.price) || 0, details: it.details || null };
-      });
-      if (Number(p.shipFee) > 0) rows.push({ order_id: p.id, title: 'الشحن — ' + p.gov, size: '', qty: 1, price: Number(p.shipFee), details: null });
-      if (!rows.length) return null;
-      return fetch(s.url + '/rest/v1/order_items', { method: 'POST', headers: Object.assign({ 'Prefer': 'return=minimal' }, sbHeaders()), body: JSON.stringify(rows) })
-        .then(function (r2) { if (!r2.ok) throw new Error('items ' + r2.status); return null; });
+      return r.json();
+    }).then(function (res) {
+      var o = res && (Array.isArray(res) ? res[0] : res);
+      if (!o || !o.code) throw new Error('bad_response');
+      return { subtotal: Number(o.subtotal) || 0, shipping: Number(o.shipping) || 0, total: Number(o.total) || 0 };
     });
   }
 
@@ -857,10 +858,14 @@
       btn.disabled = true;
       btn.textContent = 'بنسجل الطلب…';
       var file = ($('#proofFile') && $('#proofFile').files) ? $('#proofFile').files[0] : null;
-      window.open(wa(orderMsg(p)), '_blank');
-      commitOrder(p, file).then(function () {
-        done(p, '');
+      var win = null;
+      try { win = window.open('', '_blank'); } catch (e) { win = null; }
+      commitOrder(p, file).then(function (res) {
+        var ord = Object.assign({}, p, { subtotal: res.subtotal, shipFee: res.shipping, total: res.total });
+        if (win) { try { win.location.href = wa(orderMsg(ord)); } catch (e) {} }
+        done(ord, '');
       }).catch(function () {
+        if (win) { try { win.location.href = wa(orderMsg(p)); } catch (e) {} }
         done(p, 'الطلب مش اتسجل على السيرفر. الرسالة اللي على واتساب كفاية — الورشة هتسجله من هناك.');
       });
     });
@@ -1212,7 +1217,7 @@
         id: uuid(),
         code: newCode(),
         ts: Date.now(),
-        items: cart.map(function (l) { return { title: l.title, size: l.size, qty: l.qty, price: l.price, details: l.custom || null, image: l.image }; }),
+        items: cart.map(function (l) { return { id: l.id, title: l.title, size: l.size, qty: l.qty, price: l.price, details: l.custom || null, image: l.image }; }),
         name: v.name, phone: v.phone, gov: v.gov, area: v.area, address: v.address, note: v.note, pay: v.pay,
         subtotal: sub, shipFee: calc.fee, shipDays: calc.days, total: sub > 0 ? calc.total : 0
       });
