@@ -1408,32 +1408,76 @@
   });
 
   /* ---------- start ---------- */
+  /* كاش بيانات المتجر على جهاز الزائر.
+     كل فتح للصفحة كان بيسأل قاعدة البيانات عن site_data (طلب كامل من غير
+     أي كاش)، وده معناه طلب داتابيز لكل زائر. دلوقتي الزيارة الأولى بس هي
+     اللي بتسأل، وبعد كده الصفحة بتفتح من الكاش فورًا، والطلب في الخلفية
+     بيجدد الكاش للزيارة الجاية. لو الشبكة وقعت أو الداتابيز ردّت بخطأ،
+     الصفحة بتفتح من الكاش بدل ما تقع على data.json القديم. */
+  var SITE_CACHE_KEY = 'sharabasy.site.cache.v1';
+  var SITE_TTL = 5 * 60 * 1000;
+
+  function readSiteCache() {
+    try {
+      var raw = localStorage.getItem(SITE_CACHE_KEY);
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      if (!box || !box.at || !box.data || !box.data.products) return null;
+      return box;
+    } catch (e) { return null; }
+  }
+
+  function saveSiteCache(d) {
+    try { localStorage.setItem(SITE_CACHE_KEY, JSON.stringify({ at: Date.now(), data: d })); } catch (e) {}
+  }
+
+  // بيانات الشحن وصفحات السياسات لسه في data.json لحد ما تتعدل من لوحة الإدارة
+  function mergeLocal(d, local) {
+    if (!(d && d.products && d.products.length)) return null;
+    if (!d.shipping && local.shipping) d.shipping = local.shipping;
+    if (local.pages) {
+      d.pages = d.pages || {};
+      ['shipping', 'returns'].forEach(function (k) {
+        if (!d.pages[k] && local.pages[k]) d.pages[k] = local.pages[k];
+      });
+    }
+    return d;
+  }
+
   function remoteData(local) {
     var s = local.settings || {};
     if (!s.supabaseUrl || !s.supabaseAnon) return Promise.resolve(local);
-    var ctl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
-    var url = s.supabaseUrl.replace(/\/$/, '') + '/rest/v1/site_data?id=eq.1&select=data';
-    return fetch(url, {
-      headers: { 'apikey': s.supabaseAnon, 'Authorization': 'Bearer ' + s.supabaseAnon },
-      cache: 'no-store',
-      signal: ctl ? ctl.signal : undefined
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (rows) {
-        clearTimeout(timer);
-        var d = rows && rows[0] && rows[0].data;
-        if (!(d && d.products && d.products.length)) return local;
-        // بيانات الشحن وصفحات السياسات لسه في data.json لحد ما تتعدل من لوحة الإدارة
-        if (!d.shipping && local.shipping) d.shipping = local.shipping;
-        if (local.pages) {
-          d.pages = d.pages || {};
-          ['shipping', 'returns'].forEach(function (k) {
-            if (!d.pages[k] && local.pages[k]) d.pages[k] = local.pages[k];
-          });
-        }
-        return d;
-      })
-      .catch(function () { clearTimeout(timer); return local; });
+    var cached = readSiteCache();
+
+    function fetchRemote() {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
+      var url = s.supabaseUrl.replace(/\/$/, '') + '/rest/v1/site_data?id=eq.1&select=data';
+      return fetch(url, {
+        headers: { 'apikey': s.supabaseAnon, 'Authorization': 'Bearer ' + s.supabaseAnon },
+        cache: 'no-store',
+        signal: ctl ? ctl.signal : undefined
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          clearTimeout(timer);
+          var d = rows && rows[0] && rows[0].data;
+          var merged = mergeLocal(d, local);
+          if (merged) saveSiteCache(merged);
+          return merged;
+        })
+        .catch(function () { clearTimeout(timer); return null; });
+    }
+
+    if (cached && (Date.now() - cached.at) < SITE_TTL) {
+      /* الكاش طازة: افتح بيه على طول، وجدده في الخلفية للزيارة الجاية */
+      fetchRemote();
+      return Promise.resolve(mergeLocal(cached.data, local) || local);
+    }
+
+    return fetchRemote().then(function (d) {
+      if (d) return d;
+      return mergeLocal(cached && cached.data, local) || local;
+    });
   }
 
   function boot() {
