@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الشرشابي — ستانلس ستيل للبيت</title>
 <meta name="description" content="ورشة الشرشابي: ترابيزات انتريه وهاندرلات وسلالم طايرة ومناشر غسيل استانلس، بمقاسات على مقاس المكان. التصنيع يبدأ بعد تأكيد الطلب.">
 <meta name="theme-color" content="#3d4749">
@@ -10,7 +10,12 @@
 <meta property="og:description" content="ترابيزات وهاندرلات وسلالم ومناشر استانلس، بمقاسات على مقاس المكان.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الشرشابي">
 <link rel="preconnect" href="https://dlsvxkcqdqdjtgjwvzzr.supabase.co" crossorigin>
 <link rel="preload" href="cairo-arabic-PWNICP73.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="main.css">
@@ -25,5 +30,12 @@
 </div>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
