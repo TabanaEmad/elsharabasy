@@ -59,32 +59,59 @@
   var ADMIN = 'admin/';
   function go() { if (location.pathname.indexOf('/admin') === -1) location.href = ADMIN; }
 
-  var hold = null;
-  function start(e) {
-    var el = e.target && e.target.closest ? e.target.closest('.logo') : null;
-    if (!el) return;
-    clearTimeout(hold);
-    hold = setTimeout(function () { hold = null; go(); }, 700);
+  var holdTimer = null, holdFired = false, sx = 0, sy = 0;
+
+  function logoOf(t) { return t && t.closest ? t.closest('.logo') : null; }
+
+  function down(e) {
+    if (!logoOf(e.target)) return;
+    holdFired = false;
+    var p = e.touches ? e.touches[0] : e;
+    sx = p.clientX; sy = p.clientY;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () { holdTimer = null; holdFired = true; go(); }, 650);
   }
-  function stop() { clearTimeout(hold); hold = null; }
+  function move(e) {
+    if (!holdTimer) return;
+    var p = e.touches ? e.touches[0] : e;
+    if (Math.abs(p.clientX - sx) > 12 || Math.abs(p.clientY - sy) > 12) {
+      clearTimeout(holdTimer); holdTimer = null;
+    }
+  }
+  function up() { clearTimeout(holdTimer); holdTimer = null; }
 
-  document.addEventListener('touchstart', start, { passive: true });
-  document.addEventListener('touchend', stop, { passive: true });
-  document.addEventListener('touchmove', stop, { passive: true });
-  document.addEventListener('touchcancel', stop, { passive: true });
-  document.addEventListener('mousedown', start);
-  document.addEventListener('mouseup', stop);
-  document.addEventListener('mouseleave', stop);
+  document.addEventListener('pointerdown', down, { passive: true });
+  document.addEventListener('touchstart', down, { passive: true });
+  document.addEventListener('mousedown', down);
+  document.addEventListener('pointermove', move, { passive: true });
+  document.addEventListener('touchmove', move, { passive: true });
+  document.addEventListener('pointerup', up, { passive: true });
+  document.addEventListener('touchend', up, { passive: true });
+  document.addEventListener('mouseup', up);
+  document.addEventListener('pointercancel', up, { passive: true });
+  document.addEventListener('touchcancel', up, { passive: true });
 
-  var taps = [];
+  // منع قائمة النسخ/الحفظ بتاعة iOS على اللوجو
+  document.addEventListener('contextmenu', function (e) { if (logoOf(e.target)) e.preventDefault(); });
+
+  // لو الضغطة الطويلة فتحت الإدارة، نبلع الـclick اللي بعدها
   document.addEventListener('click', function (e) {
+    if (holdFired && logoOf(e.target)) { e.preventDefault(); e.stopPropagation(); holdFired = false; }
+  }, true);
+
+  // مسار تاني: ٥ ضغطات على الفوتر في أقل من ٢.٥ ثانية
+  var taps = [];
+  function footTap(e) {
     var el = e.target && e.target.closest ? e.target.closest('footer.foot, .foot') : null;
     if (!el) return;
     var now = Date.now();
     taps = taps.filter(function (t) { return now - t < 2500; });
     taps.push(now);
     if (taps.length >= 5) { taps = []; go(); }
-  });
+  }
+  document.addEventListener('pointerup', footTap, { passive: true });
+  document.addEventListener('touchend', footTap, { passive: true });
+  document.addEventListener('click', footTap);
 })();
 </script>
 <script src="app.js"></script>

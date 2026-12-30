@@ -56,7 +56,7 @@ ul{margin:0;padding:0;list-style:none}
 
 .hdr{position:sticky;top:0;z-index:40;background:rgba(246,242,234,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:var(--safe-t,env(safe-area-inset-top,0px))}
 .hdr__in{max-width:var(--max);margin:0 auto;padding:0 12px;height:60px;display:flex;align-items:center;gap:8px}
-.logo{display:flex;flex-direction:column;line-height:1.05;padding:6px 4px;flex:0 0 auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.logo,.logo *{display:flex;flex-direction:column;line-height:1.05;padding:6px 4px;flex:0 0 auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .logo b{font-size:19px;letter-spacing:-.4px}
 .logo span{font-size:9.5px;color:var(--steel);letter-spacing:.5px}
 .hdr__nav{display:none;gap:22px;margin-inline-start:22px;font-size:14px}
@@ -392,3 +392,5 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
   .foot__bot{flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:46px}
   .foot__bot .row{flex-basis:100%;gap:10px 14px}
 }
+
+.logo b,.logo span{padding:0;display:block}
