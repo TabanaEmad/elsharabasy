@@ -36,6 +36,20 @@ ul{margin:0;padding:0;list-style:none}
 .between{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .stack{display:grid;gap:10px}
 
+
+/* أرضية أمان: لو الجهاز رجّع 0 للسيف إيريا وإحنا في وضع التطبيق، ابدأ من 44px */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui){
+  :root{--safe-t:44px}
+  :root[data-standalone]{--safe-t:44px}
+}
+@supports (padding:max(0px)){
+  @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui){
+    :root{--safe-t:max(44px, env(safe-area-inset-top,0px))}
+    :root[data-standalone]{--safe-t:max(44px, env(safe-area-inset-top,0px))}
+  }
+  :root[data-standalone]{--safe-t:max(44px, env(safe-area-inset-top,0px))}
+}
+
 /* ---------- top strip + header ---------- */
 .strip{background:var(--steel-deep);color:#f3f1ec;font-size:11.5px;text-align:center;padding:7px 12px;letter-spacing:.2px;padding-top:calc(7px + var(--safe-t,env(safe-area-inset-top,0px)))}
 .strip a{color:var(--gold-soft);text-decoration:underline;text-underline-offset:3px}

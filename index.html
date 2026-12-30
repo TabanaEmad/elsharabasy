@@ -31,7 +31,9 @@
 <script src="i18n.js"></script>
 <script>
 (function () {
-  function inset() {
+  var root = document.documentElement;
+  function mq(q) { try { return window.matchMedia(q).matches; } catch (e) { return false; } }
+  function measuredInset() {
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);pointer-events:none';
     document.body.appendChild(d);
@@ -39,15 +41,16 @@
     d.parentNode.removeChild(d);
     return v;
   }
-  var standalone = (window.navigator.standalone === true) ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  var sat = inset();
-  // iOS بيفضل يرجّع 0 لو الأيقونة اتضافت قبل viewport-fit=cover — بنحسب بديل معقول
-  if (standalone && sat === 0) {
-    var h = Math.round((window.screen.height || 0) * (window.devicePixelRatio || 1));
-    sat = h >= 1900 ? 47 : (h >= 1200 ? 44 : 20);
-  }
-  if (sat > 0) document.documentElement.style.setProperty('--safe-t', sat + 'px');
+  // أكتر من إشارة: standalone من iOS، أو display-mode، أو إن مفيش شريط متصفح أصلًا
+  var standalone = window.navigator.standalone === true ||
+    mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)') || mq('(display-mode: minimal-ui)') ||
+    (window.innerHeight >= (window.screen.height - 4) && window.screen.height > 400 && !mq('(display-mode: browser)'));
+  var px = Math.round((window.screen.height || 0) * (window.devicePixelRatio || 1));
+  var floor = px >= 1900 ? 47 : (px >= 1200 ? 44 : 20);   // نوتش حديث / آيفون قديم / صغير
+  var measured = measuredInset();
+  var sat = standalone ? Math.max(measured, floor) : measured;
+  if (standalone) root.setAttribute('data-standalone', '');
+  if (sat > 0) root.style.setProperty('--safe-t', sat + 'px');
 })();
 </script>
 <script>
@@ -88,7 +91,7 @@
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
   });
 }
 </script>
