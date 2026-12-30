@@ -1,6 +1,38 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<style>html[data-guard="checking"] body{visibility:hidden}</style>
+<script>
+(function () {
+  // حارس الصفحة: مفيش توكن أدمن صالح = تحويل على شاشة الكود، مهما كان مصدر الرابط.
+  var KEY = 'sh.access.v1';
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  var sess = null;
+  try { sess = raw ? JSON.parse(raw) : null; } catch (e) {}
+  if (!sess || !sess.token) { location.replace('../gate/'); return; }
+  document.documentElement.setAttribute('data-guard', 'checking');
+  fetch('../data.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var url = String(d.settings.supabaseUrl).replace(/\/$/, '');
+      var key = d.settings.supabaseAnon;
+      return fetch(url + '/rest/v1/rpc/access_check', {
+        method: 'POST',
+        headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: sess.token })
+      }).then(function (r) { return r.text(); });
+    })
+    .then(function (t) {
+      var role = null;
+      try { role = JSON.parse(t); } catch (e) {}
+      if (role !== 'admin') { location.replace('../gate/'); return; }
+      document.documentElement.removeAttribute('data-guard');
+    })
+    .catch(function () { location.replace('../gate/'); });
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
