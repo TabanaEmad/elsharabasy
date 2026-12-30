@@ -316,7 +316,6 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
   --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px -22px rgba(0,0,0,.95);
 }
 :root[data-theme=dark] .hdr{background:rgba(19,18,16,.92)}
-:root[data-theme=dark] .strip{background:#1d1a16;border-bottom:1px solid #3d372a}
 :root[data-theme=dark] .btn--primary{background:var(--ink);border-color:var(--ink);color:#14130f}
 :root[data-theme=dark] .btn--gold{color:#14130f}
 :root[data-theme=dark] .badge{background:var(--ink);color:#14130f}
@@ -341,7 +340,7 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.7}
 :root[data-theme=dark] .pc__img,
 :root[data-theme=dark] .gal__main,
 :root[data-theme=dark] .line__img{background:#26231d}
-:root[data-theme=dark] .strip{background:#0d0c0a;color:#e7e2d7}
+:root[data-theme=dark] .strip{background:#1d1a16;border-bottom:1px solid #3d372a;color:#e7e2d7}
 :root[data-theme=dark] .foot{background:#0d0c0a;color:#d9d3c6}
 :root[data-theme=dark] .foot a{color:#d9d3c6}
 :root[data-theme=dark] .foot h4{color:#fff}
