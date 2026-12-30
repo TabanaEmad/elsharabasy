@@ -1434,6 +1434,13 @@
   // بيانات الشحن وصفحات السياسات لسه في data.json لحد ما تتعدل من لوحة الإدارة
   function mergeLocal(d, local) {
     if (!(d && d.products && d.products.length)) return null;
+    /* صور المنتجات: لو الداتا لسه على بلاطة الاستانلس القديمة، استخدم رسمة المنتج */
+    d.products.forEach(function (p) {
+      var im = (p.images || [])[0] || '';
+      if (!im || /steel-(plate|band)/.test(im)) {
+        p.images = ['img/p-' + p.id + '-800.webp', 'img/p-' + p.id + '-400.webp'];
+      }
+    });
     if (!d.shipping && local.shipping) d.shipping = local.shipping;
     if (local.pages) {
       d.pages = d.pages || {};
