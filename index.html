@@ -29,6 +29,61 @@
   </div>
 </div>
 <script src="i18n.js"></script>
+<script>
+(function () {
+  function inset() {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);pointer-events:none';
+    document.body.appendChild(d);
+    var v = parseFloat(getComputedStyle(d).paddingTop) || 0;
+    d.parentNode.removeChild(d);
+    return v;
+  }
+  var standalone = (window.navigator.standalone === true) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var sat = inset();
+  // iOS بيفضل يرجّع 0 لو الأيقونة اتضافت قبل viewport-fit=cover — بنحسب بديل معقول
+  if (standalone && sat === 0) {
+    var h = Math.round((window.screen.height || 0) * (window.devicePixelRatio || 1));
+    sat = h >= 1900 ? 47 : (h >= 1200 ? 44 : 20);
+  }
+  if (sat > 0) document.documentElement.style.setProperty('--safe-t', sat + 'px');
+})();
+</script>
+<script>
+(function () {
+  // مدخل مخفي للوحة الإدارة: ضغطة مطوّلة على اللوجو، أو ٥ ضغطات على الفوتر.
+  var ADMIN = 'admin/';
+  function go() { if (location.pathname.indexOf('/admin') === -1) location.href = ADMIN; }
+
+  var hold = null;
+  function start(e) {
+    var el = e.target && e.target.closest ? e.target.closest('.logo') : null;
+    if (!el) return;
+    clearTimeout(hold);
+    hold = setTimeout(function () { hold = null; go(); }, 700);
+  }
+  function stop() { clearTimeout(hold); hold = null; }
+
+  document.addEventListener('touchstart', start, { passive: true });
+  document.addEventListener('touchend', stop, { passive: true });
+  document.addEventListener('touchmove', stop, { passive: true });
+  document.addEventListener('touchcancel', stop, { passive: true });
+  document.addEventListener('mousedown', start);
+  document.addEventListener('mouseup', stop);
+  document.addEventListener('mouseleave', stop);
+
+  var taps = [];
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('footer.foot, .foot') : null;
+    if (!el) return;
+    var now = Date.now();
+    taps = taps.filter(function (t) { return now - t < 2500; });
+    taps.push(now);
+    if (taps.length >= 5) { taps = []; go(); }
+  });
+})();
+</script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
