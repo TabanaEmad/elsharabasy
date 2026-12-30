@@ -52,6 +52,9 @@ ul{margin:0;padding:0;list-style:none}
 
 /* ---------- top strip + header ---------- */
 .strip{background:var(--steel-deep);color:#f3f1ec;font-size:11.5px;text-align:center;padding:7px 12px;letter-spacing:.2px;padding-top:calc(7px + var(--safe-t,env(safe-area-inset-top,0px)))}
+/* standalone: keep the status-bar band filled when the page scrolls under the sticky header */
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-t,env(safe-area-inset-top,0px));background:var(--steel-deep);z-index:45;pointer-events:none}
+:root[data-theme=dark] body::after{background:#1d1a16}
 .strip a{color:var(--gold-soft);text-decoration:underline;text-underline-offset:3px}
 
 .hdr{position:sticky;top:var(--safe-t,0px);z-index:40;background:rgba(246,242,234,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
