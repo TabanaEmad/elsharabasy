@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>دخول الإدارة — الشرشابي</title>
+<meta name="theme-color" content="#3d4749">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../main.css">
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column}
+  .gate{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+  .gate__card{width:100%;max-width:420px;background:var(--white);border:1px solid var(--line);border-radius:18px;padding:22px 18px;box-shadow:var(--shadow)}
+  .gate__t{font-size:20px;margin:0 0 6px}
+  .gate__s{font-size:12.5px;color:var(--ink2);margin:0 0 18px;line-height:1.8}
+  .code{width:100%;text-align:center;letter-spacing:14px;font-size:26px;font-weight:700;padding:14px 10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font-family:inherit;direction:ltr}
+  .code:focus{outline:none;border-color:var(--gold)}
+  .go{width:100%;margin-top:12px;background:var(--ink);color:#fdfbf6;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
+  .go:disabled{opacity:.5}
+  .msg{margin-top:12px;font-size:12.5px;line-height:1.8;min-height:20px}
+  .msg.bad{color:var(--red)}
+  .msg.ok{color:var(--green)}
+  .hint{margin-top:14px;font-size:11.5px;color:var(--ink3);line-height:1.9;border-top:1px dashed var(--line);padding-top:12px}
+  .brand{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px 0 0;font-size:12px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="strip"><span>دخول محمي — الشرشابي ستانلس ستيل</span></div>
+<div class="gate">
+  <div class="gate__card">
+    <h1 class="gate__t">كود الدخول</h1>
+    <p class="gate__s">اكتب الكود اللي مخصص لدورك. الكود بيفتح الصفحة المسموح بيها لدورك بس.</p>
+    <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••" aria-label="كود الدخول">
+    <button id="go" class="go">دخول</button>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <p class="hint">أول مرة؟ الكود اللي هتكتبه أول مرة هيبقى <b>كود الأدمن</b> — احفظه. بعد كده تقدر تحدّد أكواد باقي الأدوار من «إعدادات الأمان» جوه لوحة الإدارة.</p>
+  </div>
+</div>
+<div class="brand">ورشة الشرشابي · استانلس ستيل</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var KEY = 'sh.access.v1';
+  var cfg = null;
+
+  function loadCfg() {
+    if (cfg) return Promise.resolve(cfg);
+    return fetch('../data.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        cfg = { url: d.settings.supabaseUrl.replace(/\/$/, ''), key: d.settings.supabaseAnon };
+        return cfg;
+      });
+  }
+
+  function rpc(name, body) {
+    return loadCfg().then(function (c) {
+      return fetch(c.url + '/rest/v1/rpc/' + name, {
+        method: 'POST',
+        headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          var j = null;
+          try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) {
+            var code = (j && (j.message || j.hint || j.error)) || ('HTTP ' + r.status);
+            var err = new Error(String(code));
+            err.status = r.status;
+            throw err;
+          }
+          return j;
+        });
+      });
+    });
+  }
+
+  function say(text, kind) {
+    var m = $('#msg');
+    m.className = 'msg' + (kind ? ' ' + kind : '');
+    m.textContent = text || '';
+  }
+
+  function store(token, role) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ token: token, role: role, at: Date.now() }));
+    } catch (e) {}
+  }
+
+  function destination(role) {
+    if (role === 'admin') return '../admin/';
+    if (role === 'delivery') return '../delivery/';
+    return '../admin/';
+  }
+
+  function enter(code) {
+    say('بنتأكد من الكود…');
+    $('#go').disabled = true;
+
+    // أول مرة: لو مفيش كود أدمن، access_bootstrap بيحطه. لو موجود، بيرجع ALREADY_SET.
+    return rpc('access_bootstrap', { p_code: code })
+      .catch(function (e) {
+        if (e.message === 'ALREADY_SET') return null;
+        if (e.message === 'BAD_FORMAT') throw new Error('BAD_FORMAT');
+        return null;
+      })
+      .then(function () { return rpc('access_login', { p_code: code }); })
+      .then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : rows;
+        if (!row || !row.token) throw new Error('BAD_CODE');
+        store(row.token, row.role);
+        say('تم الدخول (' + row.role + ') — بنحوّلك…', 'ok');
+        location.href = destination(row.role);
+      })
+      .catch(function (e) {
+        var m = String(e && e.message || '');
+        if (m === 'TOO_MANY') say('محاولات كتير غلط. استنى ٥ دقايق وجرّب تاني.', 'bad');
+        else if (m === 'BAD_FORMAT') say('الكود لازم يكون من ٤ لـ٦ أرقام.', 'bad');
+        else if (m === 'BAD_CODE') say('الكود غلط. جرّب تاني.', 'bad');
+        else say('مش عارفين ندخّلك دلوقتي (' + m + '). جرّب تاني.', 'bad');
+      })
+      .then(function () { $('#go').disabled = false; });
+  }
+
+  $('#go').addEventListener('click', function () {
+    var v = ($('#code').value || '').replace(/\D/g, '');
+    if (v.length < 4) return say('اكتب الكود (٤ أرقام على الأقل).', 'bad');
+    enter(v);
+  });
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#go').click(); });
+})();
+</script>
+</body>
+</html>
