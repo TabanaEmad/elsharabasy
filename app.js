@@ -1441,6 +1441,11 @@
         p.images = ['img/p-' + p.id + '-800.webp', 'img/p-' + p.id + '-400.webp'];
       }
     });
+    /* نفس القاعدة على كروت المجموعات */
+    (d.collections || []).forEach(function (c) {
+      if (!c || !c.id) return;
+      if (!c.image || /steel-(plate|band)/.test(c.image)) c.image = 'img/g-' + c.id + '-800.webp';
+    });
     if (!d.shipping && local.shipping) d.shipping = local.shipping;
     if (local.pages) {
       d.pages = d.pages || {};
