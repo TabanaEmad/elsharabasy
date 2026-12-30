@@ -34,7 +34,7 @@
     <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••" aria-label="كود الدخول">
     <button id="go" class="go">دخول</button>
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
-    <p class="hint">أول مرة؟ الكود اللي هتكتبه أول مرة هيبقى <b>كود الأدمن</b> — احفظه. بعد كده تقدر تحدّد أكواد باقي الأدوار من «إعدادات الأمان» جوه لوحة الإدارة.</p>
+    <p class="hint">الكود بيتحدد من صاحب المتجر. لو لسه مفيش كود متظبط، الصفحة هتقول «الكود غلط» — الكود الأول بيتحدد من Supabase بخطوة واحدة، وبعدها باقي الأدوار بتتظبط من «إعدادات الأمان» جوه لوحة الإدارة.</p>
   </div>
 </div>
 <div class="brand">ورشة الشرشابي · استانلس ستيل</div>
@@ -99,14 +99,8 @@
     say('بنتأكد من الكود…');
     $('#go').disabled = true;
 
-    // أول مرة: لو مفيش كود أدمن، access_bootstrap بيحطه. لو موجود، بيرجع ALREADY_SET.
-    return rpc('access_bootstrap', { p_code: code })
-      .catch(function (e) {
-        if (e.message === 'ALREADY_SET') return null;
-        if (e.message === 'BAD_FORMAT') throw new Error('BAD_FORMAT');
-        return null;
-      })
-      .then(function () { return rpc('access_login', { p_code: code }); })
+    // البوابة بتتحقق بس. تحديد أول كود أدمن بيحصل من Supabase (خطوة لمرة واحدة) — مش من المتصفح.
+    return rpc('access_login', { p_code: code })
       .then(function (rows) {
         var row = Array.isArray(rows) ? rows[0] : rows;
         if (!row || !row.token) throw new Error('BAD_CODE');
