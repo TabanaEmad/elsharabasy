@@ -53,30 +53,120 @@
   if (sat > 0) root.style.setProperty('--safe-t', sat + 'px');
 })();
 </script>
+<style>
+  .shgate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px}
+  .shgate[hidden]{display:none}
+  .shgate__bd{position:absolute;inset:0;background:rgba(20,18,15,.55);backdrop-filter:blur(2px)}
+  .shgate__c{position:relative;width:100%;max-width:400px;background:#fffdf9;border:1px solid #e4dccd;border-radius:20px;
+    padding:22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);font-family:Cairo,system-ui,Tahoma,sans-serif;color:#191713}
+  .shgate__x{position:absolute;top:6px;inset-inline-end:6px;width:44px;height:44px;border:0;background:transparent;font-size:18px;color:#8b8377;cursor:pointer}
+  .shgate__t{margin:0 0 6px;font-size:19px;font-weight:700}
+  .shgate__s{margin:0 0 16px;font-size:12.5px;line-height:1.8;color:#5f584e}
+  .shgate__in{width:100%;text-align:center;letter-spacing:12px;font-size:24px;font-weight:700;padding:13px 10px;border:1px solid #e4dccd;
+    border-radius:14px;background:#f6f2ea;direction:ltr;font-family:inherit;box-sizing:border-box}
+  .shgate__in:focus{outline:none;border-color:#a97b23}
+  .shgate__go{width:100%;margin-top:12px;background:#191713;color:#fdfbf6;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .shgate__go:disabled{opacity:.5}
+  .shgate__m{margin-top:12px;font-size:12.5px;line-height:1.8;min-height:18px}
+  .shgate__m.bad{color:#a3271b}
+  .shgate__m.ok{color:#2f6b4f}
+</style>
+<div id="shGate" class="shgate" hidden>
+  <div class="shgate__bd" data-close></div>
+  <div class="shgate__c" role="dialog" aria-modal="true" aria-labelledby="shGateT">
+    <button class="shgate__x" data-close aria-label="إغلاق">✕</button>
+    <h2 class="shgate__t" id="shGateT">كود الدخول</h2>
+    <p class="shgate__s">اكتب كود دورك. الأدمن بيفتح لوحة الإدارة، والتوصيل بيفتح صفحته.</p>
+    <input id="shGateCode" class="shgate__in" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••" aria-label="كود الدخول">
+    <button id="shGateGo" class="shgate__go">دخول</button>
+    <div id="shGateMsg" class="shgate__m" role="status" aria-live="polite"></div>
+  </div>
+</div>
 <script>
 (function () {
-  // مدخل مخفي للوحة الإدارة: ضغطة مطوّلة على اللوجو، أو ٥ ضغطات على الفوتر.
-  var ADMIN = 'admin/';
-  function go() { if (location.pathname.indexOf('/admin') === -1) location.href = ADMIN; }
+  // المدخل المخفي + شاشة الكود جوه التطبيق نفسه: ضغطة مطوّلة على اللوجو، أو ٥ ضغطات على الفوتر.
+  var KEY = 'sh.access.v1';
+  var box = document.getElementById('shGate');
+  var input = document.getElementById('shGateCode');
+  var msgEl = document.getElementById('shGateMsg');
+  var goBtn = document.getElementById('shGateGo');
+  var cfg = null;
 
+  function say(t, k) { msgEl.className = 'shgate__m' + (k ? ' ' + k : ''); msgEl.textContent = t || ''; }
+
+  function openGate() {
+    box.hidden = false;
+    say('');
+    input.value = '';
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+  }
+  function closeGate() { box.hidden = true; }
+
+  box.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) closeGate(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) closeGate(); });
+
+  function loadCfg() {
+    if (cfg) return Promise.resolve(cfg);
+    return fetch('data.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      cfg = { url: String(d.settings.supabaseUrl).replace(/\/$/, ''), key: d.settings.supabaseAnon };
+      return cfg;
+    });
+  }
+
+  function login(code) {
+    return loadCfg().then(function (c) {
+      return fetch(c.url + '/rest/v1/rpc/access_login', {
+        method: 'POST',
+        headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_code: code })
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) throw new Error(String((j && (j.message || j.hint)) || ('HTTP ' + r.status)));
+          return j;
+        });
+      });
+    });
+  }
+
+  function submit() {
+    var v = (input.value || '').replace(/\D/g, '');
+    if (v.length < 4) return say('اكتب الكود (٤ أرقام على الأقل).', 'bad');
+    say('بنتأكد…');
+    goBtn.disabled = true;
+    login(v).then(function (rows) {
+      var row = Array.isArray(rows) ? rows[0] : rows;
+      if (!row || !row.token) throw new Error('BAD_CODE');
+      try { localStorage.setItem(KEY, JSON.stringify({ token: row.token, role: row.role, at: Date.now() })); } catch (e) {}
+      say('تم الدخول — بنحوّلك…', 'ok');
+      var dest = row.role === 'admin' ? 'admin/' : (row.role === 'delivery' ? 'delivery/' : 'admin/');
+      setTimeout(function () { location.href = dest; }, 350);
+    }).catch(function (e) {
+      var m = String(e && e.message || '');
+      if (m === 'TOO_MANY') say('محاولات كتير غلط. استنى ٥ دقايق وجرّب تاني.', 'bad');
+      else if (m === 'BAD_CODE') say('الكود غلط. جرّب تاني.', 'bad');
+      else say('مش عارفين ندخّلك دلوقتي. جرّب تاني.', 'bad');
+    }).then(function () { goBtn.disabled = false; });
+  }
+
+  goBtn.addEventListener('click', submit);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+
+  // ضغطة مطوّلة على اللوجو
   var holdTimer = null, holdFired = false, sx = 0, sy = 0;
-
   function logoOf(t) { return t && t.closest ? t.closest('.logo') : null; }
-
   function down(e) {
     if (!logoOf(e.target)) return;
     holdFired = false;
     var p = e.touches ? e.touches[0] : e;
     sx = p.clientX; sy = p.clientY;
     clearTimeout(holdTimer);
-    holdTimer = setTimeout(function () { holdTimer = null; holdFired = true; go(); }, 650);
+    holdTimer = setTimeout(function () { holdTimer = null; holdFired = true; openGate(); }, 650);
   }
   function move(e) {
     if (!holdTimer) return;
     var p = e.touches ? e.touches[0] : e;
-    if (Math.abs(p.clientX - sx) > 12 || Math.abs(p.clientY - sy) > 12) {
-      clearTimeout(holdTimer); holdTimer = null;
-    }
+    if (Math.abs(p.clientX - sx) > 12 || Math.abs(p.clientY - sy) > 12) { clearTimeout(holdTimer); holdTimer = null; }
   }
   function up() { clearTimeout(holdTimer); holdTimer = null; }
 
@@ -90,24 +180,21 @@
   document.addEventListener('mouseup', up);
   document.addEventListener('pointercancel', up, { passive: true });
   document.addEventListener('touchcancel', up, { passive: true });
-
-  // منع قائمة النسخ/الحفظ بتاعة iOS على اللوجو
   document.addEventListener('contextmenu', function (e) { if (logoOf(e.target)) e.preventDefault(); });
-
-  // لو الضغطة الطويلة فتحت الإدارة، نبلع الـclick اللي بعدها
   document.addEventListener('click', function (e) {
     if (holdFired && logoOf(e.target)) { e.preventDefault(); e.stopPropagation(); holdFired = false; }
   }, true);
 
-  // مسار تاني: ٥ ضغطات على الفوتر في أقل من ٢.٥ ثانية
+  // ٥ ضغطات على الفوتر
   var taps = [];
   function footTap(e) {
+    if (!box.hidden) return;
     var el = e.target && e.target.closest ? e.target.closest('footer.foot, .foot') : null;
     if (!el) return;
     var now = Date.now();
     taps = taps.filter(function (t) { return now - t < 2500; });
     taps.push(now);
-    if (taps.length >= 5) { taps = []; go(); }
+    if (taps.length >= 5) { taps = []; openGate(); }
   }
   document.addEventListener('pointerup', footTap, { passive: true });
   document.addEventListener('touchend', footTap, { passive: true });
