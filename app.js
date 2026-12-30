@@ -1434,6 +1434,11 @@
   // بيانات الشحن وصفحات السياسات لسه في data.json لحد ما تتعدل من لوحة الإدارة
   function mergeLocal(d, local) {
     if (!(d && d.products && d.products.length)) return null;
+    /* صورة الهيرو: بانر مؤقت لحد ما تيجي صورة حقيقية من الورشة — أول صورة يرفعها عماد تغلبه */
+    if (d.home) {
+      var hi = d.home.heroImage || '';
+      if (!hi || /steel-(plate|band)/.test(hi)) d.home.heroImage = 'img/hero-banner-1600.webp';
+    }
     /* صور المنتجات: لو الداتا لسه على بلاطة الاستانلس القديمة، استخدم رسمة المنتج */
     d.products.forEach(function (p) {
       var im = (p.images || [])[0] || '';
