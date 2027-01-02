@@ -310,13 +310,24 @@ function sbApi(path,opts,retry){
 function showGate(){ $('#gate').hidden=false; $('#app').hidden=true; bar(); }
 function hideGate(){ $('#gate').hidden=true; $('#app').hidden=false; }
 
+/* الأسعار التقديرية مبتتحفظش: بنصفّرها في الذاكرة أول ما الصفحة تفتح،
+   والرقم بيفضل ظاهر كـplaceholder من خريطة EST بس. */
+function stripEstimates(d){
+  (d.products||[]).forEach(function(p){
+    if(p.price_source) return;
+    p.price=0;
+    (p.variants||[]).forEach(function(v){ if(!v.price_source) v.price=0; });
+  });
+  return d;
+}
+
 function load(){
   if(!sess().access_token){ showGate(); return Promise.resolve(); }
   setStatus('busy','بيحمّل البيانات…');
   return sbApi('/rest/v1/site_data?id=eq.1&select=data').then(function(rows){
     var row=rows&&rows[0];
     if(!row||!row.data)throw new Error('مفيش بيانات محفوظة على السيرفر');
-    st.data=row.data;st.base=serialize();st.ready=true;
+    st.data=stripEstimates(row.data);st.base=serialize();st.ready=true;
     hideGate();
     setStatus('ok','البيانات محدّثة · '+(st.data.updated||''));
     renderTab();bar();
