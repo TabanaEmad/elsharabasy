@@ -234,7 +234,7 @@
   function pricedVariants(p) { return variantsOf(p).filter(function (v) { return v.price > 0; }); }
   function priceLabel(p) {
     var pv = pricedVariants(p);
-    if (!pv.length) return money(0);
+    if (!pv.length) return money(Number(p.price) > 0 ? p.price : 0);
     var min = Math.min.apply(null, pv.map(function (v) { return v.price; }));
     var max = Math.max.apply(null, pv.map(function (v) { return v.price; }));
     if (min === max) return money(min);
