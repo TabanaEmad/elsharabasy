@@ -47,14 +47,22 @@
     });
     return out;
   }
+  /* سعر الشحن بيتعرض للزبون بس لو الورشة أكدته لمحافظة بعينها من /admin.
+     أي محافظة لسه تقديرية = «بيتحدد مع الورشة». */
   function shipFor(gov) {
-    var hit = null;
+    var hit = null, cfg = shipCfg();
     shipGovList().forEach(function (x) { if (x.gov === gov) hit = x; });
     if (!hit) return { gov: gov, price: 0, days: '', zone: null };
-    return { gov: gov, price: Number(hit.zone.price) || 0, days: hit.zone.days || '', zone: hit.zone };
+    var z = hit.zone, conf = (cfg.govConfirmed || {})[gov];
+    var p = 0;
+    if (conf) {
+      var gp = (z.govPrices || {})[gov];
+      p = Number(gp != null ? gp : z.price) || 0;
+    }
+    return { gov: gov, price: p, days: z.days || '', zone: z };
   }
   function shipMinPrice() {
-    var p = shipGovList().map(function (x) { return Number(x.zone.price) || 0; }).filter(function (n) { return n > 0; });
+    var p = shipGovList().map(function (x) { return shipFor(x.gov).price; }).filter(function (n) { return n > 0; });
     return p.length ? Math.min.apply(null, p) : 0;
   }
   function shipCalc(subtotal, gov) {
@@ -173,7 +181,6 @@
       p.price = 0;
       (p.variants || []).forEach(function (v) { v.price = 0; });
     });
-    if (d.shipping && d.shipping.zones) d.shipping.zones.forEach(function (z) { z.price = 0; });
     return d;
   }
   function money(n) { return Number(n) > 0 ? num(n) + ' ' + curLabel() : t('السعر عند الطلب'); }
@@ -633,7 +640,8 @@
     (c.zones || []).forEach(function (z) {
       rows += '<tr class="shiptbl__zone"><td colspan="3">' + esc(z.name) + '</td></tr>';
       (z.govs || []).forEach(function (g) {
-        rows += '<tr><td>' + esc(g) + '</td><td><b>' + (Number(z.price) > 0 ? money0(z.price) : 'بيتحدد مع الورشة') + '</b></td><td>' + esc(z.days || '—') + '</td></tr>';
+        var gpz = shipFor(g).price;
+        rows += '<tr><td>' + esc(g) + '</td><td><b>' + (gpz > 0 ? money0(gpz) : 'بيتحدد مع الورشة') + '</b></td><td>' + esc(z.days || '—') + '</td></tr>';
       });
     });
     var facts = '';

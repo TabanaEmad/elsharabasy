@@ -167,12 +167,14 @@ textarea.inp{min-height:74px;resize:vertical;line-height:1.6}
     <div class="tabs" id="tabs">
       <button class="tab on" data-tab="products">المنتجات</button>
       <button class="tab" data-tab="collections">المجموعات</button>
+      <button class="tab" data-tab="shipping">الشحن</button>
       <button class="tab" data-tab="content">النصوص والمحل</button>
       <button class="tab" data-tab="orders">الطلبات</button>
       <button class="tab" data-tab="settings">إعدادات</button>
     </div>
     <div id="tab-products"></div>
     <div id="tab-collections" hidden></div>
+    <div id="tab-shipping" hidden></div>
     <div id="tab-content" hidden></div>
     <div id="tab-orders" hidden></div>
     <div id="tab-settings" hidden></div>
@@ -318,7 +320,67 @@ function stripEstimates(d){
     p.price=0;
     (p.variants||[]).forEach(function(v){ if(!v.price_source) v.price=0; });
   });
+  /* نفس القاعدة على الشحن: أي محافظة مش مؤكدة بتتحول 0 = «بيتحدد مع الورشة» */
+  var sh=d.shipping;
+  if(sh&&sh.zones){
+    sh.govConfirmed=sh.govConfirmed||{};
+    sh.zones.forEach(function(z){
+      z.govPrices=z.govPrices||{};
+      (z.govs||[]).forEach(function(g){ if(!sh.govConfirmed[g]) z.govPrices[g]=0; });
+    });
+  }
   return d;
+}
+
+/* ---------- شحن ---------- */
+function shipData(){
+  st.data.shipping=st.data.shipping||{zones:[]};
+  st.data.shipping.zones=st.data.shipping.zones||[];
+  st.data.shipping.govPrices=st.data.shipping.govPrices||{};
+  st.data.shipping.govConfirmed=st.data.shipping.govConfirmed||{};
+  return st.data.shipping;
+}
+function zoneOfGov(gov){
+  var zs=shipData().zones,i,j;
+  for(i=0;i<zs.length;i++){ for(j=0;j<(zs[i].govs||[]).length;j++){ if(zs[i].govs[j]===gov) return zs[i]; } }
+  return null;
+}
+function govPriceOf(gov){
+  var sh=shipData(),z=zoneOfGov(gov);
+  if(!z)return 0;
+  var v=sh.govPrices[gov];
+  return v!=null?Number(v)||0:Number(z.price)||0;
+}
+function govEstimate(gov){
+  var z=zoneOfGov(gov);
+  return (z&&EST.zones[z.id])||0;
+}
+function renderShipping(){
+  var sh=shipData();
+  var rows='';
+  sh.zones.forEach(function(z){
+    rows+='<tr class="shiptbl__zone"><td colspan="3">'+esc(z.name)+(z.days?' · '+esc(z.days):'')+'</td></tr>';
+    (z.govs||[]).forEach(function(g){
+      var conf=!!sh.govConfirmed[g], price=govPriceOf(g), est=govEstimate(g);
+      rows+='<tr data-govrow="'+esc(g)+'"><td>'+esc(g)+'</td><td>'+
+        '<input class="inp code" data-gov-price="'+esc(g)+'" type="number" min="0" step="1" value="'+(conf?price:'')+'" placeholder="'+(conf?'السعر':(est?('تقديري: '+Number(est).toLocaleString('ar-EG')):'السعر'))+'" style="max-width:120px">'+
+        (conf?'':'<span class="tag-est">تقديري — مش مؤكد</span>')+'</td><td>'+
+        '<select class="inp" data-gov-mode="'+esc(g)+'" style="max-width:170px"><option value="fixed"'+(conf?' selected':'')+'>سعر ثابت</option><option value="none"'+(conf?'':' selected')+'>بيتحدد مع الورشة</option></select> '+
+        '<button class="btn btn--sm btn--d" data-gov-del="'+esc(g)+'" title="حذف المحافظة">✕</button></td></tr>';
+    });
+  });
+  var zoneOpts=sh.zones.map(function(z){return '<option value="'+esc(z.id)+'">'+esc(z.name)+'</option>';}).join('');
+  var h='<div class="card"><div class="row" style="justify-content:space-between"><h3>الشحن ('+sh.zones.reduce(function(n,z){return n+(z.govs||[]).length;},0)+' محافظة)</h3>'+
+    '<button class="btn btn--sm btn--d" id="clearShip">مسح كل أسعار الشحن التقديرية</button></div>'+
+    '<div class="estline">الأرقام دي تقديرية من نسخة تجريبية. عدّلها بأسعار الشحن الحقيقية. أي محافظة سايبها تقديرية بتظهر للزبون «بيتحدد مع الورشة».</div>'+
+    '<p>كل محافظة ليها حالتين: <b>سعر ثابت</b> (بيظهر للزبون) أو <b>بيتحدد مع الورشة</b>.</p></div>'+
+    '<div class="card"><div class="shiptbl-wrap"><table class="shiptbl"><thead><tr><th>المحافظة</th><th>السعر (ج.م)</th><th>الحالة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    '<div class="card"><h3 style="font-size:15px;margin-bottom:8px">أضف محافظة</h3>'+
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" id="newGovName" placeholder="اسم المحافظة" style="flex:2;min-width:150px">'+
+    '<select class="inp" id="newGovZone" style="flex:1;min-width:140px">'+zoneOpts+'</select>'+
+    '<button class="btn btn--sm btn--p" id="addGov">إضافة</button></div>'+
+    '<div class="hint">بتتضاف كـ«بيتحدد مع الورشة» لحد ما تحط لها سعر.</div></div>';
+  $('#tab-shipping').innerHTML=h;
 }
 
 function load(){
@@ -909,10 +971,11 @@ function saveQuickAdd(){
 /* ---------- تبويبات وأحداث ---------- */
 function renderTab(){
   if(!st.data)return;
-  ['products','collections','content','orders','settings'].forEach(function(t){$('#tab-'+t).hidden=(t!==st.tab);});
+  ['products','collections','shipping','content','orders','settings'].forEach(function(t){$('#tab-'+t).hidden=(t!==st.tab);});
   $$('#tabs .tab').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===st.tab);});
   if(st.tab==='products')renderProducts();
   if(st.tab==='collections')renderCollections();
+  if(st.tab==='shipping')renderShipping();
   if(st.tab==='content')renderContent();
   if(st.tab==='orders'){ if(sess().access_token)loadOrders(); else renderOrders(); }
   if(st.tab==='settings')renderSettings();
@@ -920,6 +983,36 @@ function renderTab(){
 }
 
 document.addEventListener('click',function(e){
+  var cs=e.target.closest('#clearShip');
+  if(cs){
+    if(!confirm('تمسح كل أسعار الشحن التقديرية؟ كل المحافظات هتبقى «بيتحدد مع الورشة» وتحتاج تحفظ بعدها.'))return;
+    var shx=shipData();
+    shx.govConfirmed={};
+    shx.zones.forEach(function(z){ z.price=0; z.govPrices={}; });
+    renderShipping();bar();return;
+  }
+  var gd=e.target.closest('[data-gov-del]');
+  if(gd){
+    var gname=gd.getAttribute('data-gov-del');
+    if(!confirm('تحذف «'+gname+'» من قايمة الشحن؟'))return;
+    var shd=shipData(),zd=zoneOfGov(gname);
+    if(zd){ zd.govs=(zd.govs||[]).filter(function(x){return x!==gname;}); }
+    delete shd.govPrices[gname]; delete shd.govConfirmed[gname];
+    renderShipping();bar();return;
+  }
+  var ag=e.target.closest('#addGov');
+  if(ag){
+    var nm=($('#newGovName')||{}).value||''; nm=nm.trim();
+    var zid=($('#newGovZone')||{}).value||'';
+    if(!nm){alert('اكتب اسم المحافظة');return;}
+    var shA=shipData(),zA=shA.zones.filter(function(z){return z.id===zid;})[0];
+    if(!zA){alert('اختار منطقة');return;}
+    zA.govs=zA.govs||[];
+    if(zA.govs.indexOf(nm)>=0){alert('المحافظة موجودة بالفعل');return;}
+    zA.govs.push(nm); shA.govPrices[nm]=0; delete shA.govConfirmed[nm];
+    $('#newGovName').value='';
+    renderShipping();bar();return;
+  }
   var ce=e.target.closest('#clearEst');
   if(ce){
     if(!confirm('تمسح كل الأسعار التقديرية؟ كل الأسعار هتتحول لـ0 (السعر عند الطلب) وتحتاج تضغط «حفظ ونشر» بعدها.'))return;
@@ -1080,6 +1173,17 @@ document.addEventListener('input',function(e){
       }
     }
     return;
+  }
+  if(el.matches('[data-gov-price]')&&st.data){
+    var g=el.getAttribute('data-gov-price'),sh=shipData(),z=zoneOfGov(g),val=Number(el.value)||0;
+    if(z){ z.govPrices[g]=val; if(val>0)sh.govConfirmed[g]=true; else delete sh.govConfirmed[g]; bar(); }
+    return;
+  }
+  if(el.matches('[data-gov-mode]')&&st.data){
+    var g2=el.getAttribute('data-gov-mode'),sh2=shipData();
+    if(el.value==='none'){ delete sh2.govConfirmed[g2]; }
+    else { var pv=govPriceOf(g2); if(pv>0) sh2.govConfirmed[g2]=true; }
+    renderShipping();bar();return;
   }
   if(el.id==='orderSearch'){st.q=el.value;renderOrders();$('#orderSearch').focus();return;}
 });
