@@ -164,6 +164,18 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return (Number(n) || 0).toLocaleString(LANG === 'en' ? 'en-US' : 'ar-EG'); }
   function curLabel() { return LANG === 'en' ? 'EGP' : ((D && D.settings && D.settings.currency) || 'ج.م'); }
+  /* أسعار الورشة الحقيقية لسه مجتش من عماد. الأرقام اللي كانت في الكاتالوج التجريبي تقديرية،
+     فمش بنعرضها للزبون. لما الأسعار تتأكد، حوّل PRICES_CONFIRMED لـtrue وخلاص. */
+  var PRICES_CONFIRMED = false;
+  function applyPricePolicy(d) {
+    if (!d || PRICES_CONFIRMED) return d;
+    (d.products || []).forEach(function (p) {
+      p.price = 0;
+      (p.variants || []).forEach(function (v) { v.price = 0; });
+    });
+    if (d.shipping && d.shipping.zones) d.shipping.zones.forEach(function (z) { z.price = 0; });
+    return d;
+  }
   function money(n) { return Number(n) > 0 ? num(n) + ' ' + curLabel() : t('السعر عند الطلب'); }
   function dayLabel(v) {
     if (!v) return '';
@@ -504,7 +516,7 @@
             '<li>' + tick() + '<span>' + esc(D.brand.deliveryNote) + '</span></li>' +
             '<li>' + tick() + '<span>' + (LANG === 'en' ? 'Payment: ' + esc((D.brand.payments || []).join(' or ')) + ' once the workshop confirms.' : 'الدفع ' + esc((D.brand.payments || []).join(' أو ')) + ' بعد تأكيد الورشة.') + '</span></li>' +
           '</ul>' +
-          '<a class="shipnote" href="#/shipping">' + icon('truck') + '<span>الشحن من <b>' + money0(shipMinPrice()) + '</b> لكل محافظات مصر · <b>' + esc(t('الشحن والاسترجاع')) + '</b></span></a>' +
+          '<a class="shipnote" href="#/shipping">' + icon('truck') + '<span>' + (shipMinPrice() > 0 ? 'الشحن من <b>' + money0(shipMinPrice()) + '</b> لكل محافظات مصر · ' : 'الشحن بيتحسب حسب المحافظة بعد تأكيد المقاس · ') + '<b>' + esc(t('الشحن والاسترجاع')) + '</b></span></a>' +
           '<div class="acc">' +
             '<details open><summary>الخامات والتشطيب</summary><div class="acc__b"><dl class="specs" style="margin:0">' + specs + '</dl></div></details>' +
             '<details><summary>المقاسات</summary><div class="acc__b">المقاسات المكتوبة بالسنتيمتر. أي مقاس تاني يتعمل على الطلب، وبيتأكد قبل التصنيع.</div></details>' +
@@ -621,7 +633,7 @@
     (c.zones || []).forEach(function (z) {
       rows += '<tr class="shiptbl__zone"><td colspan="3">' + esc(z.name) + '</td></tr>';
       (z.govs || []).forEach(function (g) {
-        rows += '<tr><td>' + esc(g) + '</td><td><b>' + (Number(z.price) > 0 ? money0(z.price) : '—') + '</b></td><td>' + esc(z.days || '—') + '</td></tr>';
+        rows += '<tr><td>' + esc(g) + '</td><td><b>' + (Number(z.price) > 0 ? money0(z.price) : 'بيتحدد مع الورشة') + '</b></td><td>' + esc(z.days || '—') + '</td></tr>';
       });
     });
     var facts = '';
@@ -1529,7 +1541,7 @@
       .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
       .then(remoteData)
       .then(function (data) {
-        RAW = data;
+        RAW = applyPricePolicy(data);
         D = dataForLang();
         window.SH_DATA = D;
         render();

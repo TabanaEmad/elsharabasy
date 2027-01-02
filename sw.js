@@ -1,5 +1,5 @@
 /* الشرشابي — service worker: offline shell + fresh data */
-const CACHE = 'elsharabasy-v12';
+const CACHE = 'elsharabasy-v13';
 const SHELL = [
   './',
   './index.html',
