@@ -336,7 +336,6 @@ function stripEstimates(d){
 function shipData(){
   st.data.shipping=st.data.shipping||{zones:[]};
   st.data.shipping.zones=st.data.shipping.zones||[];
-  st.data.shipping.govPrices=st.data.shipping.govPrices||{};
   st.data.shipping.govConfirmed=st.data.shipping.govConfirmed||{};
   return st.data.shipping;
 }
@@ -346,9 +345,9 @@ function zoneOfGov(gov){
   return null;
 }
 function govPriceOf(gov){
-  var sh=shipData(),z=zoneOfGov(gov);
+  var z=zoneOfGov(gov);
   if(!z)return 0;
-  var v=sh.govPrices[gov];
+  var v=(z.govPrices||{})[gov];
   return v!=null?Number(v)||0:Number(z.price)||0;
 }
 function govEstimate(gov){
@@ -997,7 +996,8 @@ document.addEventListener('click',function(e){
     if(!confirm('تحذف «'+gname+'» من قايمة الشحن؟'))return;
     var shd=shipData(),zd=zoneOfGov(gname);
     if(zd){ zd.govs=(zd.govs||[]).filter(function(x){return x!==gname;}); }
-    delete shd.govPrices[gname]; delete shd.govConfirmed[gname];
+    if(zd&&zd.govPrices) delete zd.govPrices[gname];
+    delete shd.govConfirmed[gname];
     renderShipping();bar();return;
   }
   var ag=e.target.closest('#addGov');
@@ -1009,7 +1009,7 @@ document.addEventListener('click',function(e){
     if(!zA){alert('اختار منطقة');return;}
     zA.govs=zA.govs||[];
     if(zA.govs.indexOf(nm)>=0){alert('المحافظة موجودة بالفعل');return;}
-    zA.govs.push(nm); shA.govPrices[nm]=0; delete shA.govConfirmed[nm];
+    zA.govs.push(nm); zA.govPrices=zA.govPrices||{}; zA.govPrices[nm]=0; delete shA.govConfirmed[nm];
     $('#newGovName').value='';
     renderShipping();bar();return;
   }
@@ -1176,7 +1176,14 @@ document.addEventListener('input',function(e){
   }
   if(el.matches('[data-gov-price]')&&st.data){
     var g=el.getAttribute('data-gov-price'),sh=shipData(),z=zoneOfGov(g),val=Number(el.value)||0;
-    if(z){ z.govPrices[g]=val; if(val>0)sh.govConfirmed[g]=true; else delete sh.govConfirmed[g]; bar(); }
+    if(z){
+      z.govPrices=z.govPrices||{}; z.govPrices[g]=val;
+      if(val>0)sh.govConfirmed[g]=true; else delete sh.govConfirmed[g];
+      var row=el.closest('[data-govrow]');
+      if(row){ var sel=row.querySelector('[data-gov-mode]'); if(sel)sel.value=val>0?'fixed':'none';
+               var tg=row.querySelector('.tag-est'); if(tg&&val>0)tg.remove(); }
+      bar();
+    }
     return;
   }
   if(el.matches('[data-gov-mode]')&&st.data){
