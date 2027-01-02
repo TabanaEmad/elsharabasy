@@ -172,14 +172,18 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return (Number(n) || 0).toLocaleString(LANG === 'en' ? 'en-US' : 'ar-EG'); }
   function curLabel() { return LANG === 'en' ? 'EGP' : ((D && D.settings && D.settings.currency) || 'ج.م'); }
-  /* أسعار الورشة الحقيقية لسه مجتش من عماد. الأرقام اللي كانت في الكاتالوج التجريبي تقديرية،
-     فمش بنعرضها للزبون. لما الأسعار تتأكد، حوّل PRICES_CONFIRMED لـtrue وخلاص. */
-  var PRICES_CONFIRMED = false;
+  /* السعر بيظهر للزبون لو وفقط لو عماد أكّده من /admin — يعني الحقل price_source موجود.
+     أي سعر لسه من غير تأكيد بيتحول 0 = «السعر عند الطلب». مفيش أي قرار من الكود. */
+  var FORCE_SHOW_ALL_PRICES = false; /* true = اعرض أي سعر في الداتا مهما كان (طوارئ فقط) */
   function applyPricePolicy(d) {
-    if (!d || PRICES_CONFIRMED) return d;
+    if (!d) return d;
     (d.products || []).forEach(function (p) {
-      p.price = 0;
-      (p.variants || []).forEach(function (v) { v.price = 0; });
+      if (FORCE_SHOW_ALL_PRICES) return;
+      if (!p.price_source) p.price = 0;
+      (p.variants || []).forEach(function (v) {
+        if (v.custom) { v.price = 0; return; }
+        if (!v.price_source) v.price = 0;
+      });
     });
     return d;
   }
