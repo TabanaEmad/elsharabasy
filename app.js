@@ -269,7 +269,7 @@
     if (!parts.length) return { name: 'home', q: q };
     if (parts[0] === 'c' && parts[1]) return { name: 'collection', id: parts[1], q: q };
     if (parts[0] === 'p' && parts[1]) return { name: 'product', id: parts[1], q: q };
-    if (['cart', 'order', 'confirm', 'done', 'track', 'myorders', 'shipping', 'returns', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
+    if (['cart', 'order', 'confirm', 'done', 'track', 'myorders', 'shipping', 'returns', 'about', 'faq', 'contacts', 'privacy', 'terms', 'favorites', 'search', 'products'].indexOf(parts[0]) >= 0) return { name: parts[0], q: q };
     return { name: '404', q: q };
   }
 
@@ -304,7 +304,7 @@
       '<footer class="foot"><div class="wrap"><div class="foot__grid">' +
         '<div><h4>' + esc(D.brand.name) + ' · ' + esc(D.brand.sub) + '</h4>' +
           '<ul><li>' + esc(D.brand.tagline || '') + '</li><li><a href="' + tel() + '"><span>' + esc(t('تليفون')) + ':</span> ' + esc(D.brand.phone) + '</a></li>' + addrs + '</ul></div>' +
-        '<div><h4>المتجر</h4><ul>' + links + '</ul></div>' +
+        '<div><h4>المتجر</h4><ul><li><a href="#/products">كل المنتجات</a></li>' + links + '</ul></div>' +
         '<div><h4>الورشة</h4><ul>' +
           '<li><a href="#/about">عن الشرشابي</a></li>' +
           '<li><a href="#/faq">أسئلة متكررة</a></li>' +
@@ -416,6 +416,22 @@
         '<h2 style="margin-top:8px;font-size:20px">' + esc(D.home.materialLead) + '</h2>' +
         '<p class="muted" style="margin-top:8px;max-width:62ch">' + esc(D.home.materialText) + '</p></div></section>' +
       '<section class="sec"><div class="sec__head"><h2>إزاي بنشتغل</h2></div><div class="steps">' + steps + '</div></section>' +
+      '</div>';
+  }
+
+  function viewProducts(q) {
+    var cid = (q && q.c) || '';
+    var all = products();
+    var list = all.filter(function (p) { return !cid || p.collection === cid; });
+    var chips = '<a class="size' + (cid ? '' : ' on') + '" href="#/products">الكل</a>' +
+      collections().map(function (x) {
+        return '<a class="size' + (x.id === cid ? ' on' : '') + '" href="#/products?c=' + esc(x.id) + '">' + esc(x.name) + '</a>';
+      }).join('');
+    return '<div class="wrap"><div class="crumbs"><a href="#/">الرئيسية</a><span>/</span><span>كل المنتجات</span></div>' +
+      '<div class="between" style="margin:6px 0 14px"><div><h1 style="font-size:24px">كل المنتجات</h1>' +
+      '<p class="muted tiny" style="margin-top:4px">' + list.length + ' قطعة من الورشة — كلها تتعمل على مقاس المكان.</p></div></div>' +
+      '<div class="sizes" style="margin-bottom:18px">' + chips + '</div>' +
+      (list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : '<div class="empty"><b>مفيش قطع في القسم ده لسه</b>شوف «الكل».</div>') +
       '</div>';
   }
 
@@ -660,7 +676,7 @@
   }
 
   function view404() {
-    return '<div class="wrap"><div class="empty" style="padding:70px 12px"><b>الصفحة مش موجودة</b>يمكن اللينك قديم أو فيه غلطة.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">الرئيسية</a></div></div></div>';
+    return '<div class="wrap"><div class="empty" style="padding:70px 12px"><b>الصفحة مش موجودة</b>يمكن اللينك قديم أو فيه غلطة.<div style="margin-top:14px"><a class="btn btn--primary" href="#/">الرئيسية</a> <a class="btn" href="#/products">كل المنتجات</a></div></div></div>';
   }
 
 
@@ -925,6 +941,7 @@
       case 'track': inner = viewTrack(); break;
       case 'myorders': inner = viewMyOrders(); break;
       case 'search': inner = viewSearch(r.q); break;
+      case 'products': inner = viewProducts(r.q); break;
       case 'about': case 'faq': case 'contacts': case 'privacy': case 'terms': inner = viewInfo(r.name); break;
       default: inner = view404();
     }
@@ -947,7 +964,7 @@
     var base = D.brand.name + ' — ' + (D.brand.tagline || '');
     if (r.name === 'product') { var p = product(r.id); return p ? p.title + ' — ' + D.brand.name : base; }
     if (r.name === 'collection') { var c = coll(r.id); return c ? c.name + ' — ' + D.brand.name : base; }
-    var map = { cart: 'السلة', order: 'إتمام الطلب', confirm: 'تأكيد الطلب', done: 'تم الطلب', track: 'متابعة طلب', myorders: 'طلباتي', shipping: 'الشحن والاسترجاع', returns: 'سياسة الاسترجاع والاستبدال', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة' };
+    var map = { cart: 'السلة', order: 'إتمام الطلب', confirm: 'تأكيد الطلب', done: 'تم الطلب', track: 'متابعة طلب', myorders: 'طلباتي', shipping: 'الشحن والاسترجاع', returns: 'سياسة الاسترجاع والاستبدال', about: 'عن الشرشابي', faq: 'أسئلة متكررة', contacts: 'تواصل', privacy: 'سياسة الخصوصية', terms: 'الشروط', favorites: 'المفضلة', products: 'كل المنتجات' };
     return map[r.name] ? map[r.name] + ' — ' + D.brand.name : base;
   }
 
