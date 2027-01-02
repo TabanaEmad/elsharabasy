@@ -412,7 +412,7 @@ function varRows(p){
   return vs.map(function(v,i){
     return '<div class="row" style="gap:6px;margin-bottom:6px">'+
       '<input class="inp" data-var="'+i+'.size" value="'+esc(v.size||'')+'" placeholder="المقاس" style="flex:2;min-width:90px">'+
-      '<input class="inp code" data-var="'+i+'.price" type="number" min="0" step="1" value="'+(isEst(p)?'':(Number(v.price)||0))+'" placeholder="'+(isEst(p)?('تقديري: '+Number(estVar(p,v)).toLocaleString('ar-EG')):'السعر')+'" style="flex:1;min-width:80px">'+(isEst(p)?'<span class="tag-est">تقديري</span>':'')+
+      '<input class="inp code" data-var="'+i+'.price" type="number" min="0" step="1" value="'+(isEst(p)?'':(Number(v.price)||0))+'" placeholder="'+(v.custom?'بيتحدد مع الورشة':(isEst(p)?('تقديري: '+Number(estVar(p,v)).toLocaleString('ar-EG')):'السعر'))+'" style="flex:1;min-width:80px">'+((isEst(p)&&!v.custom)?'<span class="tag-est">تقديري</span>':'')+
       '<label class="row" style="gap:4px;font-size:11.5px"><input type="checkbox" data-var="'+i+'.available"'+(v.available!==false?' checked':'')+'> متوفر</label>'+
       '<button class="btn btn--sm btn--d" data-vardel="'+i+'">✕</button></div>';
   }).join('');
